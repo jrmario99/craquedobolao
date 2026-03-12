@@ -1,0 +1,69 @@
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Barlow+Condensed:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&display=swap');
+@import "tailwindcss";
+@plugin "@tailwindcss/forms";
+
+@theme {
+    /* Fontes */
+    --font-sans: 'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Archivo Black', 'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;
+
+    /* Cor Petróleo */
+    --color-petroleo-50:  #E8F5EE;
+    --color-petroleo-100: #C5E4D2;
+    --color-petroleo-200: #9DCFB1;
+    --color-petroleo-300: #6CB88A;
+    --color-petroleo-400: #3FA069;
+    --color-petroleo-500: #1B4332;
+    --color-petroleo-600: #163825;
+    --color-petroleo-700: #112C1C;
+    --color-petroleo-800: #0C2014;
+    --color-petroleo-900: #07140C;
+    --color-petroleo:     #1B4332;
+
+    /* Cor Canário */
+    --color-canario-50:  #FFFDE7;
+    --color-canario-100: #FFF9C4;
+    --color-canario-200: #FFF176;
+    --color-canario-300: #FFEE58;
+    --color-canario-400: #FFCA28;
+    --color-canario-500: #FFD600;
+    --color-canario-600: #F9A825;
+    --color-canario-700: #F57F17;
+    --color-canario-800: #E65100;
+    --color-canario-900: #BF360C;
+    --color-canario:     #FFD600;
+
+    /* Cor Royal */
+    --color-royal-50:  #EFF6FF;
+    --color-royal-100: #DBEAFE;
+    --color-royal-200: #BFDBFE;
+    --color-royal-300: #93C5FD;
+    --color-royal-400: #60A5FA;
+    --color-royal-500: #3B82F6;
+    --color-royal-600: #2563EB;
+    --color-royal-700: #1D4ED8;
+    --color-royal-800: #1E40AF;
+    --color-royal-900: #1E3A8A;
+    --color-royal:     #1E40AF;
+}
+
+@layer base {
+    html {
+        font-family: var(--font-sans);
+    }
+}
+
+@layer components {
+    .btn-primary {
+        @apply bg-canario text-black font-bold uppercase tracking-wider px-6 py-3 rounded-lg hover:bg-canario-600 transition-colors;
+        font-family: var(--font-display);
+    }
+
+    .card-placar {
+        @apply bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden;
+    }
+
+    .header-app {
+        @apply bg-petroleo text-white;
+    }
+}

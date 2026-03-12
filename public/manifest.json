@@ -1,0 +1,56 @@
+{
+    "name": "Craque do Bolão",
+    "short_name": "Craque",
+    "description": "Bolão de futebol social com amigos. Palpite, compete e zarpa!",
+    "start_url": "/dashboard",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#0f172a",
+    "theme_color": "#1B4332",
+    "lang": "pt-BR",
+    "icons": [
+        {
+            "src": "/icons/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/icons/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/icons/apple-touch-icon.png",
+            "sizes": "180x180",
+            "type": "image/png"
+        }
+    ],
+    "screenshots": [
+        {
+            "src": "/screenshots/dashboard.png",
+            "sizes": "390x844",
+            "type": "image/png",
+            "form_factor": "narrow",
+            "label": "Dashboard do Craque do Bolão"
+        }
+    ],
+    "categories": ["games", "sports"],
+    "shortcuts": [
+        {
+            "name": "Dar Palpites",
+            "short_name": "Palpites",
+            "description": "Ver e dar palpites da rodada atual",
+            "url": "/palpites",
+            "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+        },
+        {
+            "name": "Meus Bolões",
+            "short_name": "Bolões",
+            "description": "Ver meus bolões e rankings",
+            "url": "/pools",
+            "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+        }
+    ]
+}

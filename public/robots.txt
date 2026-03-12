@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /$
+Allow: /login
+Allow: /register
+Disallow: /dashboard
+Disallow: /palpites
+Disallow: /pools
+Disallow: /desafios
+Disallow: /profile
+Disallow: /verify-email
+Disallow: /confirm-password
+
+Sitemap: https://craquedobolao.com.br/sitemap.xml
