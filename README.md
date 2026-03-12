@@ -1,59 +1,298 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Craque do Bolão
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Plataforma SaaS mobile-first (PWA) de bolão de futebol social entre amigos.
+Automação total de resultados via API-Football v3. **Não é aposta com dinheiro real.**
 
-## About Laravel
+> Documentação completa do produto em [`docs/arena-de-palpites-master.md`](docs/arena-de-palpites-master.md)
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Stack
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| Camada | Tecnologia |
+| ------ | ---------- |
+| Backend | Laravel 12 + PHP 8.2+ |
+| Frontend | Vue.js 3 + Inertia.js |
+| Real-time | Laravel Reverb (WebSockets) |
+| Banco | PostgreSQL 16 |
+| Cache/Filas | Redis 7 |
+| CSS | Tailwind CSS 4 |
+| Pagamentos | Laravel Cashier + Stripe |
+| Auth social | Laravel Socialite (Google + Facebook) |
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## Pré-requisitos
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Certifique-se de ter instalado:
 
-## Laravel Sponsors
+- **PHP** >= 8.2 com extensões: `pdo_pgsql`, `pgsql`, `redis`, `pcntl`, `bcmath`, `gd`
+- **Composer** >= 2.x
+- **Node.js** >= 20.x + npm >= 10.x
+- **PostgreSQL** >= 16
+- **Redis** >= 7
+- Conta na [API-Football](https://www.api-football.com/) (plano gratuito tem 100 calls/dia)
+- (Opcional para pagamentos) Conta no [Stripe](https://stripe.com)
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+---
 
-### Premium Partners
+## Instalação
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+### 1. Clonar o repositório
 
-## Contributing
+```bash
+git clone <url-do-repo> craque-do-bolao
+cd craque-do-bolao
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### 2. Instalar dependências PHP
 
-## Code of Conduct
+```bash
+composer install
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### 3. Instalar dependências Node
 
-## Security Vulnerabilities
+```bash
+npm install
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### 4. Configurar variáveis de ambiente
 
-## License
+```bash
+cp .env.example .env
+php artisan key:generate
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Abra o `.env` e preencha as seguintes seções:
+
+```dotenv
+APP_NAME="Craque do Bolão"
+APP_URL=http://localhost:8000
+
+# Banco de dados (PostgreSQL)
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=craque_do_bolao
+DB_USERNAME=postgres
+DB_PASSWORD=sua_senha
+
+# Redis
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+
+# API-Football (https://www.api-football.com/)
+API_FOOTBALL_KEY=sua_chave_aqui
+API_FOOTBALL_HOST=v3.football.api-sports.io
+
+# Laravel Reverb (WebSockets)
+REVERB_APP_ID=seu_app_id
+REVERB_APP_KEY=sua_app_key
+REVERB_APP_SECRET=seu_app_secret
+REVERB_HOST=localhost
+REVERB_PORT=8080
+REVERB_SCHEME=http
+
+VITE_REVERB_APP_KEY="${REVERB_APP_KEY}"
+VITE_REVERB_HOST="${REVERB_HOST}"
+VITE_REVERB_PORT="${REVERB_PORT}"
+VITE_REVERB_SCHEME="${REVERB_SCHEME}"
+
+# Auth social (opcional)
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+FACEBOOK_CLIENT_ID=
+FACEBOOK_CLIENT_SECRET=
+
+# Stripe (opcional, necessário para plano VIP)
+STRIPE_KEY=
+STRIPE_SECRET=
+STRIPE_WEBHOOK_SECRET=
+```
+
+### 5. Criar o banco de dados
+
+```bash
+sudo -u postgres createdb craque_do_bolao
+```
+
+> Se seu usuário PostgreSQL não usa autenticação por peer/trust, pode ser necessário ajustar o `pg_hba.conf` para usar `md5` ou `scram-sha-256`.
+
+### 6. Executar migrations
+
+```bash
+php artisan migrate
+```
+
+### 7. Criar link de storage público
+
+```bash
+php artisan storage:link
+```
+
+---
+
+## Rodando em desenvolvimento
+
+Você precisa de **4 processos** rodando em paralelo (use abas separadas do terminal ou um gerenciador como `tmux`):
+
+**Terminal 1 — Servidor Laravel:**
+
+```bash
+php artisan serve
+```
+
+**Terminal 2 — Vite (frontend hot-reload):**
+
+```bash
+npm run dev
+```
+
+**Terminal 3 — Worker de filas:**
+
+```bash
+php artisan queue:work --queue=default,high
+```
+
+**Terminal 4 — Servidor WebSocket (Reverb):**
+
+```bash
+php artisan reverb:start
+```
+
+Acesse em: [http://localhost:8000](http://localhost:8000)
+
+---
+
+## Sincronização de dados com API-Football
+
+O projeto usa um sistema de Smart Sync em 3 camadas para economizar a cota diária (100 calls/dia).
+
+**Camada 1 — Setup de temporada** (rodar uma vez por temporada/liga):
+
+```bash
+# Exemplo: Brasileirão Série A (id 71), temporada 2025
+php artisan arena:sync-season 71 2025
+```
+
+**Camada 2 — Previsões diárias** (automático via scheduler às 3h, ou manualmente):
+
+```bash
+php artisan arena:sync-predictions
+```
+
+**Camada 3 — Resultados** (automático a cada 30min via scheduler, ou manualmente):
+
+```bash
+php artisan arena:sync-results
+```
+
+**IDs das ligas disponíveis:**
+
+| Liga | ID |
+| ---- | -- |
+| Brasileirão Série A | 71 |
+| Brasileirão Série B | 72 |
+| Copa do Brasil | 73 |
+| Libertadores | 13 |
+| Champions League | 2 |
+| Premier League | 39 |
+| La Liga | 140 |
+
+---
+
+## Testes
+
+```bash
+# Rodar todos os testes
+php artisan test
+
+# Ou com Pest diretamente
+./vendor/bin/pest
+
+# Com cobertura
+./vendor/bin/pest --coverage
+```
+
+---
+
+## Build para produção
+
+```bash
+npm run build
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+```
+
+---
+
+## Scheduler (produção)
+
+Adicione uma entrada no crontab do servidor:
+
+```cron
+* * * * * cd /caminho/para/o/projeto && php artisan schedule:run >> /dev/null 2>&1
+```
+
+O scheduler executa automaticamente:
+
+- `arena:sync-predictions` — todo dia às 3h
+- `arena:sync-results` — a cada 30 minutos
+- `arena:lock-upcoming-guesses` — a cada minuto
+
+---
+
+## Estrutura de pastas relevante
+
+```text
+app/
+  Console/Commands/     # Commands arena:sync-*, arena:reprocess-*, etc.
+  Events/               # MatchFinished, RankingUpdated, GuessLocked
+  Http/Controllers/     # Controllers de Pool, Challenge, Ranking, etc.
+  Jobs/                 # CalculatePointsJob, UpdateRankingCacheJob, etc.
+  Models/               # Eloquent models (Fixture, Pool, Guess, Challenge...)
+  Services/
+    ApiFootballService.php      # Wrapper da API + controle de cota Redis
+    PointsCalculatorService.php # Motor de pontuação configurável
+    RankingService.php          # Rankings via Redis Sorted Sets
+docs/
+  arena-de-palpites-master.md  # Documento mestre do produto
+  identidade-visual.md         # Guia de identidade visual
+  backlog.md                   # Backlog e roadmap
+resources/
+  js/Pages/             # Componentes Vue (Inertia pages)
+routes/
+  web.php               # Rotas web
+  channels.php          # Canais Reverb (WebSocket)
+  console.php           # Scheduler
+```
+
+---
+
+## Variáveis de ambiente obrigatórias
+
+| Variável | Descrição |
+| -------- | --------- |
+| `DB_DATABASE` | Nome do banco PostgreSQL |
+| `DB_USERNAME` / `DB_PASSWORD` | Credenciais do banco |
+| `REDIS_HOST` | Endereço do Redis |
+| `API_FOOTBALL_KEY` | Chave da API-Football v3 |
+| `REVERB_APP_ID/KEY/SECRET` | Credenciais do Reverb (WebSocket) |
+
+---
+
+## Problemas comuns
+
+**Erro de conexão com PostgreSQL:**
+Verifique se o serviço está rodando: `sudo systemctl status postgresql`
+
+**Redis não conecta:**
+Verifique: `redis-cli ping` — deve retornar `PONG`
+
+**WebSockets não funcionam:**
+Confirme que o `php artisan reverb:start` está rodando e que `VITE_REVERB_*` no `.env` batem com as configurações do Reverb.
+
+**Limite de cota da API-Football atingido:**
+Verifique o contador no Redis: `redis-cli get api_football:calls_today`

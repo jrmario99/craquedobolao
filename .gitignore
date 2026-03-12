@@ -1,24 +1,48 @@
-*.log
-.DS_Store
+# Dependências
+/vendor
+/node_modules
+
+# Build
+/public/build
+/public/hot
+
+# Ambiente e segredos — NUNCA versionar
 .env
 .env.backup
 .env.production
-.phpactor.json
+.env.staging
+/auth.json
+/storage/*.key
+
+# Storage gerado (uploads, links simbólicos)
+/public/storage
+/storage/app/public
+/storage/pail
+
+# Cache e artefatos de runtime
+/bootstrap/cache/*.php
 .phpunit.result.cache
+/.phpunit.cache
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/logs/*
+
+# Ferramentas de IDE
 /.fleet
 /.idea
 /.nova
-/.phpunit.cache
+/.phpactor.json
 /.vscode
 /.zed
-/auth.json
-/node_modules
-/public/build
-/public/hot
-/public/storage
-/storage/*.key
-/storage/pail
-/vendor
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Homestead (desenvolvimento local legado)
 Homestead.json
 Homestead.yaml
-Thumbs.db
+
+# Logs
+*.log
