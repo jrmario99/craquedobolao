@@ -40,6 +40,8 @@ class SocialAuthController extends Controller
                 'provider_id'       => $googleUser->getId(),
                 'avatar_url'        => $googleUser->getAvatar(),
                 'email_verified_at' => now(),
+                // users.password é NOT NULL; senha aleatória até o usuário definir uma ("Esqueci a senha").
+                'password'          => Str::random(40), // cast 'hashed' do model aplica o hash
             ]);
 
             event(new Registered($user));

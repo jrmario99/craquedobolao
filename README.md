@@ -152,7 +152,7 @@ npm run dev
 **Terminal 3 — Worker de filas:**
 
 ```bash
-php artisan queue:work --queue=default,high
+php artisan queue:work --queue=points,rankings,notifications,default
 ```
 
 **Terminal 4 — Servidor WebSocket (Reverb):**
@@ -203,6 +203,12 @@ php artisan arena:sync-results
 ---
 
 ## Testes
+
+Os testes usam um banco PostgreSQL separado, `craque_do_bolao_test` (definido no `phpunit.xml`), que é **apagado e recriado a cada execução**. Crie-o uma vez:
+
+```bash
+sudo -u postgres createdb craque_do_bolao_test
+```
 
 ```bash
 # Rodar todos os testes

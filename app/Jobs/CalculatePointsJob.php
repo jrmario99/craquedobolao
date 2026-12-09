@@ -16,11 +16,12 @@ class CalculatePointsJob implements ShouldQueue
 {
     use Queueable;
 
-    public string $queue = 'points';
     public int $tries = 3;
 
     public function __construct(public readonly int $fixtureId)
     {
+        // Fila definida aqui: tipar $queue na classe conflita com o trait Queueable (erro fatal).
+        $this->onQueue('points');
     }
 
     public function handle(PointsCalculatorService $calculator): void

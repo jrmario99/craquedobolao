@@ -79,7 +79,7 @@ class ImportLeague extends Command
                     'league_id'        => $league->id,
                     'season'           => $season,
                     'round'            => $rnd['round'] ?? null,
-                    'date'             => Carbon::parse($f['date'])->setTimezone('America/Sao_Paulo'),
+                    'date'             => Carbon::parse($f['date']), // grava em UTC (fuso do app)
                     'timezone'         => 'America/Sao_Paulo',
                     'home_team_api_id' => $teams['home']['id']   ?? null,
                     'home_team_name'   => $teams['home']['name'],

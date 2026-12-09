@@ -52,11 +52,11 @@ class FootballDataService
     /**
      * Retorna jogos de uma data específica para uma competição.
      */
-    public function getFixturesByDate(string $date, string $competitionCode): array
+    public function getFixturesByDate(string $date, string $competitionCode, ?string $dateTo = null): array
     {
         $data = $this->get("competitions/{$competitionCode}/matches", [
             'dateFrom' => $date,
-            'dateTo'   => $date,
+            'dateTo'   => $dateTo ?? $date,
         ]);
         return $this->normalizeMatches($data['matches'] ?? []);
     }

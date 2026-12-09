@@ -1251,7 +1251,7 @@ Detalhes específicos de cada sprint (especialmente X1 no Sprint 4) serão defin
 4. `php artisan db:seed` (times e ligas base)
 5. `php artisan arena:sync-season 71 2025` (Brasileirão Série A)
 6. `php artisan reverb:start` (WebSockets)
-7. `php artisan queue:work` (Jobs)
+7. `php artisan queue:work --queue=points,rankings,notifications,default` (Jobs)
 8. `php artisan serve`
 
 ### Dicas de Desenvolvimento

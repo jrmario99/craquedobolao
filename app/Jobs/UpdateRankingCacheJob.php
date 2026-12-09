@@ -13,11 +13,12 @@ class UpdateRankingCacheJob implements ShouldQueue
 {
     use Queueable;
 
-    public string $queue = 'rankings';
     public int $tries = 3;
 
     public function __construct(public readonly int $poolId)
     {
+        // Fila definida aqui: tipar $queue na classe conflita com o trait Queueable (erro fatal).
+        $this->onQueue('rankings');
     }
 
     public function handle(RankingService $rankingService): void

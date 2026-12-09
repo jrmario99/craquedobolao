@@ -40,7 +40,12 @@ class SyncMatchResults extends Command
         $finished = 0;
 
         foreach ($competitionCodes as $code) {
-            $results = $api->getFixturesByDate(Carbon::today()->toDateString(), $code);
+            // Ontem→hoje (UTC): jogo das 21h de Brasília termina no dia seguinte em UTC.
+            $results = $api->getFixturesByDate(
+                Carbon::yesterday()->toDateString(),
+                $code,
+                Carbon::today()->toDateString(),
+            );
 
             foreach ($results as $item) {
                 $f     = $item['fixture'];
