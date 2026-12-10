@@ -26,7 +26,9 @@ Route::get('/', function () {
 
 // Google OAuth
 Route::get('auth/google/redirect', [SocialAuthController::class, 'redirect'])->name('auth.google.redirect');
-Route::get('auth/google/callback', [SocialAuthController::class, 'callback'])->name('auth.google.callback');
+Route::get('auth/google/callback', [SocialAuthController::class, 'callback'])
+    ->middleware('throttle:20,1')
+    ->name('auth.google.callback');
 
 // Rota pública de convite X1 (sem autenticação obrigatória)
 Route::get('/x1/{token}', [ChallengeController::class, 'showByToken'])

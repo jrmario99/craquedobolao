@@ -3,7 +3,7 @@
 Plataforma SaaS mobile-first (PWA) de bolão de futebol social entre amigos.
 Automação total de resultados via API-Football v3. **Não é aposta com dinheiro real.**
 
-> Documentação completa do produto em [`docs/arena-de-palpites-master.md`](docs/arena-de-palpites-master.md)
+> Documentação completa do produto em [`docs/arena-de-palpites-master.md`](docs/arena-de-palpites-master.md). Deploy em produção: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ---
 
