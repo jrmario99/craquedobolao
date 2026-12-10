@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Fixture;
 use App\Models\Guess;
+use App\Models\Pool;
+use App\Models\PoolMember;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -31,19 +33,35 @@ class GuessController extends Controller
             ], 422);
         }
 
+        $poolId = $validated['pool_id'] ?? null;
+
+        // Palpite de bolão: só membro, e só jogos da liga do bolão
+        if ($poolId) {
+            $pool = Pool::find($poolId);
+            $isMember = PoolMember::where('pool_id', $poolId)->where('user_id', $request->user()->id)->exists();
+
+            if (! $isMember || ! $pool->is_active || $pool->league_id !== $fixture->league_id) {
+                return response()->json(['message' => 'Você não pode palpitar neste bolão.'], 403);
+            }
+        }
+
         // Coringa: troca automática — remove o anterior da mesma rodada (se houver)
         $clearedFixtureId = null;
         if ($validated['is_joker'] ?? false) {
-            $previous = Guess::where('user_id', $request->user()->id)
-                ->where('pool_id', $validated['pool_id'] ?? null)
-                ->where('is_joker', true)
-                ->whereHas('fixture', function ($q) use ($fixture) {
-                    $q->where('round', $fixture->round)
-                      ->where('id', '!=', $fixture->id);
-                })
-                ->first();
+            if (! $this->jokerAllowed($poolId)) {
+                return response()->json(['message' => 'Este bolão não usa Coringa.'], 422);
+            }
+
+            $previous = $this->previousJoker($request->user()->id, $poolId, $fixture);
 
             if ($previous) {
+                // Não permite trocar se o jogo com o Coringa atual já está bloqueado
+                if ($previous->fixture->isLocked()) {
+                    return response()->json([
+                        'message' => 'O Coringa está em um jogo já bloqueado e não pode ser trocado.',
+                    ], 422);
+                }
+
                 $clearedFixtureId = $previous->fixture_id;
                 $previous->update(['is_joker' => false]);
             }
@@ -53,7 +71,7 @@ class GuessController extends Controller
             [
                 'user_id'    => $request->user()->id,
                 'fixture_id' => $validated['fixture_id'],
-                'pool_id'    => $validated['pool_id'] ?? null,
+                'pool_id'    => $poolId,
             ],
             [
                 'home_guess' => $validated['home_guess'],
@@ -93,14 +111,17 @@ class GuessController extends Controller
         // Ao ativar: troca automática — remove o Coringa anterior da mesma rodada
         $clearedFixtureId = null;
         if (! $guess->is_joker) {
-            $previous = Guess::where('user_id', $request->user()->id)
-                ->where('pool_id', $guess->pool_id)
-                ->where('is_joker', true)
-                ->whereHas('fixture', function ($q) use ($fixture) {
-                    $q->where('round', $fixture->round)
-                      ->where('id', '!=', $fixture->id);
-                })
-                ->first();
+            if (! $this->jokerAllowed($guess->pool_id)) {
+                return response()->json(['message' => 'Este bolão não usa Coringa.'], 422);
+            }
+
+            $previous = $this->previousJoker($request->user()->id, $guess->pool_id, $fixture);
+
+            if ($previous?->fixture->isLocked()) {
+                return response()->json([
+                    'message' => 'O Coringa está em um jogo já bloqueado e não pode ser trocado.',
+                ], 422);
+            }
 
             if ($previous) {
                 $clearedFixtureId = $previous->fixture_id;
@@ -114,5 +135,25 @@ class GuessController extends Controller
             'is_joker'           => $guess->is_joker,
             'cleared_fixture_id' => $clearedFixtureId,
         ]);
+    }
+
+    /** Coringa já usado na mesma rodada da mesma liga/temporada (nomes de rodada se repetem entre ligas). */
+    private function previousJoker(int $userId, ?int $poolId, Fixture $fixture): ?Guess
+    {
+        return Guess::where('user_id', $userId)
+            ->where('pool_id', $poolId)
+            ->where('is_joker', true)
+            ->whereHas('fixture', fn ($q) => $q
+                ->where('league_id', $fixture->league_id)
+                ->where('season', $fixture->season)
+                ->where('round', $fixture->round)
+                ->where('id', '!=', $fixture->id))
+            ->with('fixture')
+            ->first();
+    }
+
+    private function jokerAllowed(?int $poolId): bool
+    {
+        return ! $poolId || (Pool::find($poolId)?->settings['joker_enabled'] ?? true);
     }
 }

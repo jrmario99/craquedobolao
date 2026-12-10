@@ -40,12 +40,13 @@ class Challenge extends Model
     public function isCompleted(): bool { return $this->status === 'completed'; }
     public function isCancelled(): bool { return $this->status === 'cancelled'; }
 
-    /** True if the associated fixture hasn't started yet */
+    /** True if the associated fixture hasn't started yet (nem travou: 5 min antes) */
     public function canBeAccepted(): bool
     {
         return $this->isPending()
             && $this->fixture
-            && $this->fixture->status === 'NS';
+            && $this->fixture->status === 'NS'
+            && ! $this->fixture->isLocked();
     }
 
     /** Public invite URL (WhatsApp share) */

@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Challenge;
 use App\Models\Fixture;
-use App\Models\League;
 use App\Models\Pool;
+use App\Models\PoolMember;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -16,7 +16,7 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
-        // ─── Bolões do usuário (dono + membro) ───────────────────────────────
+        // ─── Bolões do usuário ───────────────────────────────────────────────
         $allPools = Pool::with(['league:id,name,logo_url', 'poolMembers'])
             ->where(function ($q) use ($user) {
                 $q->where('owner_id', $user->id)
@@ -38,22 +38,14 @@ class DashboardController extends Controller
                 'my_points'    => $member?->total_points ?? 0,
                 'my_rank'      => $member?->current_rank,
                 'is_owner'     => $pool->owner_id === $user->id,
-                'invite_code'  => $pool->invite_code,
             ];
         })->values();
 
-        // ─── Stats globais ──────────────────────────────────────────────────
-        $totalPoints = $myPools->sum('my_points');
-        $bestRank    = $myPools->whereNotNull('my_rank')->min('my_rank');
-        $guessCount  = $user->guesses()->count();
-
-        // ─── X1 pendentes (o usuário foi desafiado) ─────────────────────────
+        // ─── X1 pendentes (usuário foi desafiado por outra pessoa) ─────────
         $pendingChallenges = Challenge::where('challenged_id', $user->id)
+            ->where('challenger_id', '!=', $user->id)
             ->where('status', 'pending')
-            ->with([
-                'challenger:id,name,handle',
-                'fixture:id,home_team_name,away_team_name,date',
-            ])
+            ->with(['challenger:id,name', 'fixture:id,home_team_name,away_team_name'])
             ->orderByDesc('created_at')
             ->get()
             ->map(fn ($c) => [
@@ -62,67 +54,99 @@ class DashboardController extends Controller
                 'fixture_label'   => $c->fixture
                     ? "{$c->fixture->home_team_name} x {$c->fixture->away_team_name}"
                     : null,
-                'fixture_date'    => $c->fixture?->date?->toIso8601String(),
-                'condition_type'  => $c->condition_type,
             ])->values();
 
-        // X1 ativos (aceitos, aguardando resultado)
-        $activeChallenges = Challenge::where(function ($q) use ($user) {
-                $q->where('challenger_id', $user->id)
-                  ->orWhere('challenged_id', $user->id);
-            })
-            ->where('status', 'accepted')
-            ->with([
-                'challenger:id,name',
-                'challenged:id,name',
-                'fixture:id,home_team_name,away_team_name,date,status',
-            ])
-            ->orderByDesc('accepted_at')
+        // ─── Palpites pendentes por bolão (próxima rodada de cada bolão) ────
+        $pendingGuesses = [];
+        foreach ($allPools->take(5) as $pool) {
+            $nextFixture = Fixture::where('league_id', $pool->league_id)
+                ->where('season', $pool->season)
+                ->where('date', '>=', now()->startOfDay())
+                ->orderBy('date')
+                ->first();
+
+            if (! $nextFixture) continue;
+
+            $guessedIds = $user->guesses()
+                ->where('pool_id', $pool->id)
+                ->pluck('fixture_id');
+
+            $fixtures = Fixture::where('league_id', $pool->league_id)
+                ->where('season', $pool->season)
+                ->where('round', $nextFixture->round)
+                ->whereNotIn('id', $guessedIds)
+                ->where('date', '>', now())
+                ->orderBy('date')
+                ->limit(3)
+                ->get(['id', 'home_team_name', 'away_team_name', 'home_team_logo', 'away_team_logo', 'date', 'round']);
+
+            if ($fixtures->isEmpty()) continue;
+
+            $pendingGuesses[] = [
+                'pool_id'   => $pool->id,
+                'pool_name' => $pool->name,
+                'round'     => $nextFixture->round,
+                'fixtures'  => $fixtures->map(fn ($f) => [
+                    'id'             => $f->id,
+                    'home_team_name' => $f->home_team_name,
+                    'home_team_logo' => $f->home_team_logo,
+                    'away_team_name' => $f->away_team_name,
+                    'away_team_logo' => $f->away_team_logo,
+                    'date'           => $f->date->toIso8601String(),
+                ])->values(),
+            ];
+        }
+
+        // ─── X1: vitórias e histórico ────────────────────────────────────────
+        $x1Wins = Challenge::where('winner_id', $user->id)
+            ->where('status', 'completed')
+            ->count();
+
+        $recentX1Wins = Challenge::where('winner_id', $user->id)
+            ->where('status', 'completed')
+            ->with(['challenger:id,name', 'challenged:id,name', 'fixture:id,home_team_name,away_team_name'])
+            ->orderByDesc('completed_at')
             ->limit(5)
             ->get()
             ->map(fn ($c) => [
-                'id'               => $c->id,
-                'opponent_name'    => $c->challenger_id === $user->id
+                'id'           => $c->id,
+                'loser_name'   => $c->challenger_id === $user->id
                     ? $c->challenged->name
                     : $c->challenger->name,
-                'fixture_label'    => $c->fixture
+                'fixture_label' => $c->fixture
                     ? "{$c->fixture->home_team_name} x {$c->fixture->away_team_name}"
                     : null,
-                'fixture_status'   => $c->fixture?->status,
-                'condition_type'   => $c->condition_type,
-                'is_challenger'    => $c->challenger_id === $user->id,
+                'completed_at' => $c->completed_at?->toIso8601String(),
             ])->values();
 
-        // ─── Próximos jogos sem palpite (avulso) ────────────────────────────
-        $league = League::where('is_active', true)->first();
-        $guessedIds = $user->guesses()->whereNull('pool_id')->pluck('fixture_id');
+        // ─── Rankings por bolão (top 5 de cada bolão) ────────────────────────
+        $poolRankings = $allPools->map(function ($pool) use ($user) {
+            $members = PoolMember::where('pool_id', $pool->id)
+                ->with('user:id,name')
+                ->orderByDesc('total_points')
+                ->limit(5)
+                ->get()
+                ->map(fn ($m) => [
+                    'user_name'    => $m->user->name,
+                    'is_me'        => $m->user_id === $user->id,
+                    'total_points' => $m->total_points ?? 0,
+                    'current_rank' => $m->current_rank,
+                ])->values();
 
-        $nextFixtures = Fixture::when($league, fn ($q) => $q
-                ->where('league_id', $league->id)
-                ->where('season', $league->current_season))
-            ->where('status', 'NS')
-            ->whereNotIn('id', $guessedIds)
-            ->orderBy('date')
-            ->limit(4)
-            ->get()
-            ->map(fn ($f) => [
-                'id'             => $f->id,
-                'home_team_name' => $f->home_team_name,
-                'home_team_logo' => $f->home_team_logo,
-                'away_team_name' => $f->away_team_name,
-                'away_team_logo' => $f->away_team_logo,
-                'date'           => $f->date->toIso8601String(),
-                'round'          => $f->round,
-            ])->values();
+            return [
+                'pool_id'   => $pool->id,
+                'pool_name' => $pool->name,
+                'members'   => $members,
+            ];
+        })->values();
 
         return Inertia::render('Dashboard', [
             'myPools'           => $myPools,
-            'totalPoints'       => (int) $totalPoints,
-            'bestRank'          => $bestRank,
-            'guessCount'        => (int) $guessCount,
             'pendingChallenges' => $pendingChallenges,
-            'activeChallenges'  => $activeChallenges,
-            'nextFixtures'      => $nextFixtures,
+            'pendingGuesses'    => $pendingGuesses,
+            'x1Wins'            => $x1Wins,
+            'recentX1Wins'      => $recentX1Wins,
+            'poolRankings'      => $poolRankings,
             'isVip'             => $user->isActiveVip(),
         ]);
     }

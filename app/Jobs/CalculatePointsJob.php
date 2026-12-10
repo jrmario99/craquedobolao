@@ -26,61 +26,74 @@ class CalculatePointsJob implements ShouldQueue
 
     public function handle(PointsCalculatorService $calculator): void
     {
-        $fixture = Fixture::findOrFail($this->fixtureId);
-
-        if ($fixture->points_processed) {
-            Log::info("CalculatePointsJob: fixture {$this->fixtureId} já processada, ignorando.");
-            return;
-        }
-
-        if ($fixture->status !== 'FT') {
-            Log::warning("CalculatePointsJob: fixture {$this->fixtureId} com status {$fixture->status}, aguardando FT.");
-            return;
-        }
-
         $affectedPoolIds = collect();
+        $notifications   = [];
 
-        Guess::with(['pool'])
-            ->where('fixture_id', $this->fixtureId)
-            ->chunkById(100, function ($guesses) use ($fixture, $calculator, &$affectedPoolIds) {
-                foreach ($guesses as $guess) {
-                    $breakdown = $calculator->calculate($guess, $fixture, $guess->pool);
+        // Tudo numa transação com o jogo travado: um retry ou um job duplicado não soma pontos duas vezes.
+        $fixture = DB::transaction(function () use ($calculator, &$affectedPoolIds, &$notifications) {
+            $fixture = Fixture::lockForUpdate()->findOrFail($this->fixtureId);
 
-                    $guess->update([
-                        'points_earned'    => $breakdown['total'],
-                        'points_breakdown' => $breakdown,
-                    ]);
+            if ($fixture->points_processed) {
+                Log::info("CalculatePointsJob: fixture {$this->fixtureId} já processada, ignorando.");
+                return null;
+            }
 
-                    if ($guess->pool_id) {
-                        $affectedPoolIds->push($guess->pool_id);
+            if ($fixture->status !== 'FT') {
+                Log::warning("CalculatePointsJob: fixture {$this->fixtureId} com status {$fixture->status}, aguardando FT.");
+                return null;
+            }
 
-                        PoolMember::where('pool_id', $guess->pool_id)
-                            ->where('user_id', $guess->user_id)
-                            ->increment('total_points', $breakdown['total']);
+            Guess::with(['pool'])
+                ->where('fixture_id', $this->fixtureId)
+                ->chunkById(100, function ($guesses) use ($fixture, $calculator, &$affectedPoolIds, &$notifications) {
+                    foreach ($guesses as $guess) {
+                        $breakdown = $calculator->calculate($guess, $fixture, $guess->pool);
+                        $points    = $breakdown['total'];
+                        // Soma só a diferença: reprocessar (--force) corrige em vez de duplicar.
+                        $delta     = $points - (int) $guess->points_earned;
+
+                        $guess->update([
+                            'points_earned'    => $points,
+                            'points_breakdown' => $breakdown,
+                        ]);
+
+                        if ($guess->pool_id) {
+                            $affectedPoolIds->push($guess->pool_id);
+
+                            if ($delta !== 0) {
+                                PoolMember::where('pool_id', $guess->pool_id)
+                                    ->where('user_id', $guess->user_id)
+                                    ->increment('total_points', $delta);
+                            }
+                        }
+
+                        $notifications[] = [$guess->user_id, $points];
                     }
+                });
 
-                    // Push: notifica usuário com sua pontuação
-                    $points = $breakdown['total'];
-                    $emoji  = $points >= 10 ? '🎯' : ($points >= 5 ? '✅' : '❌');
-                    SendPushNotificationJob::dispatch(
-                        $guess->user_id,
-                        "{$emoji} Jogo pontuado!",
-                        "{$fixture->home_team_name} {$fixture->home_score}×{$fixture->away_score} {$fixture->away_team_name} — você fez {$points} pts",
-                        ['url' => '/dashboard']
-                    )->onQueue('notifications');
-                }
-            });
-
-        DB::table('fixtures')
-            ->where('id', $this->fixtureId)
-            ->update([
+            $fixture->update([
                 'points_processed'    => true,
                 'points_processed_at' => now(),
             ]);
 
-        $affectedPoolIds->unique()->each(function (int $poolId) {
-            UpdateRankingCacheJob::dispatch($poolId);
+            return $fixture;
         });
+
+        if (! $fixture) {
+            return;
+        }
+
+        foreach ($notifications as [$userId, $points]) {
+            $emoji = $points >= 10 ? '🎯' : ($points >= 5 ? '✅' : '❌');
+            SendPushNotificationJob::dispatch(
+                $userId,
+                "{$emoji} Jogo pontuado!",
+                "{$fixture->home_team_name} {$fixture->home_score}×{$fixture->away_score} {$fixture->away_team_name} — você fez {$points} pts",
+                ['url' => '/dashboard']
+            );
+        }
+
+        $affectedPoolIds->unique()->each(fn (int $poolId) => UpdateRankingCacheJob::dispatch($poolId));
 
         // Liquida desafios X1 vinculados a este jogo
         LiquidateChallengesJob::dispatch($this->fixtureId);

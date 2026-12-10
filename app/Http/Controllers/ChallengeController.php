@@ -5,9 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Challenge;
 use App\Models\Fixture;
 use App\Models\Guess;
+use App\Models\League;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -57,18 +61,44 @@ class ChallengeController extends Controller
 
     public function create(Request $request): Response
     {
-        $userId = $request->user()->id;
+        $leagues = League::where('is_active', true)
+            ->get(['id', 'name', 'logo_url', 'current_season']);
 
-        // Jogos futuros (NS) com palpite do usuário
-        $fixtureId = $request->query('fixture_id');
+        return Inertia::render('Challenges/Create', [
+            'leagues'           => $leagues,
+            'selectedFixtureId' => $request->query('fixture_id') ? (int) $request->query('fixture_id') : null,
+        ]);
+    }
 
-        // Carrega palpites X1 existentes (pool_id = null) para pré-preencher o formulário
+    // ── Rodadas de uma liga (AJAX) ───────────────────────────────────────────────
+
+    public function leagueRounds(Request $request, League $league): JsonResponse
+    {
+        $rounds = Fixture::where('league_id', $league->id)
+            ->where('season', $league->current_season)
+            ->where('status', 'NS')
+            ->select('round', DB::raw('MIN(date) as first_date'))
+            ->groupBy('round')
+            ->orderBy('first_date')
+            ->pluck('round');
+
+        return response()->json($rounds->values());
+    }
+
+    // ── Fixtures de uma rodada (AJAX) ────────────────────────────────────────────
+
+    public function roundFixtures(Request $request, League $league, string $round): JsonResponse
+    {
+        $userId   = $request->user()->id;
         $guessMap = Guess::where('user_id', $userId)
             ->whereNull('pool_id')
             ->get(['fixture_id', 'home_guess', 'away_guess'])
             ->keyBy('fixture_id');
 
-        $fixtures = Fixture::where('status', 'NS')
+        $fixtures = Fixture::where('league_id', $league->id)
+            ->where('season', $league->current_season)
+            ->where('round', $round)
+            ->where('status', 'NS')
             ->where('date', '>', Carbon::now())
             ->orderBy('date')
             ->get()
@@ -76,23 +106,18 @@ class ChallengeController extends Controller
                 $guess = $guessMap->get($f->id);
                 return [
                     'id'             => $f->id,
-                    'round'          => $f->round,
                     'date'           => $f->date,
                     'home_team_name' => $f->home_team_name,
                     'away_team_name' => $f->away_team_name,
                     'home_team_logo' => $f->home_team_logo,
                     'away_team_logo' => $f->away_team_logo,
-                    // pré-preenchimento opcional do palpite X1 anterior (pool_id null)
                     'guess'          => $guess
                         ? ['home_guess' => $guess->home_guess, 'away_guess' => $guess->away_guess]
                         : null,
                 ];
             });
 
-        return Inertia::render('Challenges/Create', [
-            'fixtures'          => $fixtures,
-            'selectedFixtureId' => $fixtureId ? (int) $fixtureId : null,
-        ]);
+        return response()->json($fixtures->values());
     }
 
     // ── Store: cria o desafio ────────────────────────────────────────────────────
@@ -102,17 +127,18 @@ class ChallengeController extends Controller
         $user = $request->user();
 
         $data = $request->validate([
-            'fixture_id'  => ['required', 'integer', 'exists:fixtures,id'],
-            'home_guess'  => ['required', 'integer', 'min:0', 'max:99'],
-            'away_guess'  => ['required', 'integer', 'min:0', 'max:99'],
-            'terms'       => ['nullable', 'string', 'max:255'],
-            'is_public'   => ['nullable', 'boolean'],
+            'fixture_id'    => ['required', 'integer', 'exists:fixtures,id'],
+            'home_guess'    => ['required', 'integer', 'min:0', 'max:99'],
+            'away_guess'    => ['required', 'integer', 'min:0', 'max:99'],
+            'terms'         => ['nullable', 'string', 'max:1000'],
+            'is_public'     => ['nullable', 'boolean'],
+            'challenged_id' => ['nullable', 'integer', 'exists:users,id', Rule::notIn([$user->id])],
         ]);
 
         $fixture = Fixture::findOrFail($data['fixture_id']);
 
-        // Só pode desafiar em jogos futuros
-        if ($fixture->status !== 'NS') {
+        // Só pode desafiar em jogos futuros (status pode estar atrasado: checa o horário também)
+        if ($fixture->status !== 'NS' || $fixture->isLocked()) {
             return back()->withErrors(['fixture_id' => 'Só é possível desafiar em jogos ainda não iniciados.']);
         }
 
@@ -131,15 +157,18 @@ class ChallengeController extends Controller
             ['home_guess' => $data['home_guess'], 'away_guess' => $data['away_guess']]
         );
 
+        // Se challenged_id informado → desafio privado direto; senão → convite aberto
+        $challengedId = $data['challenged_id'] ?? $user->id;
+
         $challenge = Challenge::create([
             'challenger_id'  => $user->id,
-            'challenged_id'  => $user->id, // placeholder — adversário definido no aceite
+            'challenged_id'  => $challengedId,
             'fixture_id'     => $fixture->id,
             'pool_id'        => null,
             'status'         => 'pending',
             'terms'          => $data['terms'] ?? null,
             'condition_type' => 'livre',
-            'is_public'      => (bool) ($data['is_public'] ?? false),
+            'is_public'      => (bool) ($data['is_public'] ?? true),
         ]);
 
         $challenge->refresh();
@@ -164,17 +193,20 @@ class ChallengeController extends Controller
         $user   = $request->user();
         $userId = $user?->id;
 
-        // Palpite do desafiante (escondido até aceite)
+        // Palpites só aparecem quando o jogo trava: antes disso ainda dá para editar
+        // e revelar permitiria copiar/contra-apostar o adversário.
         $challengerGuess = null;
         $challengedGuess = null;
 
-        if ($challenge->isAccepted() || $challenge->isCompleted()) {
+        if (($challenge->isAccepted() || $challenge->isCompleted()) && $challenge->fixture?->isLocked()) {
             $challengerGuess = Guess::where('user_id', $challenge->challenger_id)
                 ->where('fixture_id', $challenge->fixture_id)
+                ->whereNull('pool_id')
                 ->first();
 
             $challengedGuess = Guess::where('user_id', $challenge->challenged_id)
                 ->where('fixture_id', $challenge->fixture_id)
+                ->whereNull('pool_id')
                 ->first();
         }
 
@@ -183,6 +215,7 @@ class ChallengeController extends Controller
         if ($userId) {
             $myGuess = Guess::where('user_id', $userId)
                 ->where('fixture_id', $challenge->fixture_id)
+                ->whereNull('pool_id')
                 ->first();
         }
 
@@ -260,7 +293,9 @@ class ChallengeController extends Controller
     {
         $user = $request->user();
 
-        if ($challenge->challenged_id !== $user->id && $challenge->challenged_id !== $challenge->challenger_id) {
+        // Convite aberto não tem desafiado: só o desafiante pode encerrá-lo (cancelar).
+        $isOpenInvite = $challenge->challenged_id === $challenge->challenger_id;
+        if ($isOpenInvite || $challenge->challenged_id !== $user->id) {
             abort(403);
         }
 

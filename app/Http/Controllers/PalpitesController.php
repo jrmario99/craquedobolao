@@ -38,19 +38,31 @@ class PalpitesController extends Controller
             ->orderBy('first_date')
             ->pluck('round');
 
-        // Rodada atual
+        // Rodada atual: prioriza pela DATA real, não pelo status da API
+        // (evita abrir rodadas antigas cujo status ainda não foi sincronizado)
         $currentRound = $request->input('round');
         if (! $currentRound) {
-            $currentRound = Fixture::when($leagueId, fn ($q) => $q->where('league_id', $leagueId))
-                ->where('season', $season)
-                ->whereIn('status', ['NS', 'LIVE', 'HT'])
+            $base = Fixture::when($leagueId, fn ($q) => $q->where('league_id', $leagueId))
+                ->where('season', $season);
+
+            // 1) Jogo ao vivo agora
+            $currentRound = (clone $base)
+                ->whereIn('status', ['LIVE', 'HT'])
                 ->orderBy('date')
                 ->value('round');
 
+            // 2) Rodada com jogo mais próximo de hoje (hoje ou futuro)
             if (! $currentRound) {
-                $currentRound = Fixture::when($leagueId, fn ($q) => $q->where('league_id', $leagueId))
-                    ->where('season', $season)
-                    ->where('status', 'FT')
+                $currentRound = (clone $base)
+                    ->where('date', '>=', now()->startOfDay())
+                    ->orderBy('date')
+                    ->value('round');
+            }
+
+            // 3) Rodada do jogo mais recente já encerrado
+            if (! $currentRound) {
+                $currentRound = (clone $base)
+                    ->where('date', '<', now()->startOfDay())
                     ->orderByDesc('date')
                     ->value('round');
             }
@@ -114,7 +126,7 @@ class PalpitesController extends Controller
         return Inertia::render('Palpites/Index', [
             'leagues'      => $activeLeagues,
             'leagueId'     => $leagueId ? (int) $leagueId : null,
-            'season'       => $season,
+            'season'       => (string) $season,
             'rounds'       => $rounds->values(),
             'currentRound' => $currentRound,
             'fixtures'     => $fixturesData,

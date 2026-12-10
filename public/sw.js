@@ -1,4 +1,4 @@
-const CACHE_VERSION   = 'v1';
+const CACHE_VERSION   = 'v2'; // v2: apaga o cache de páginas da v1
 const STATIC_CACHE    = `craque-static-${CACHE_VERSION}`;
 const DYNAMIC_CACHE   = `craque-dynamic-${CACHE_VERSION}`;
 const PRECACHE_ASSETS = ['/offline.html'];
@@ -53,27 +53,14 @@ self.addEventListener('fetch', event => {
         return;
     }
 
-    // Navegação (HTML) → Network-First com fallback offline
+    // Navegação (HTML) → só rede; offline mostra /offline.html.
+    // Páginas não são guardadas: têm dados do usuário logado e ficariam no aparelho após o logout.
     if (request.mode === 'navigate') {
-        event.respondWith(
-            fetch(request)
-                .then(response => {
-                    // Cache dinâmico das páginas recentes
-                    const clone = response.clone();
-                    caches.open(DYNAMIC_CACHE).then(cache => cache.put(request, clone));
-                    return response;
-                })
-                .catch(() =>
-                    caches.match(request).then(cached => cached ?? caches.match('/offline.html'))
-                )
-        );
+        event.respondWith(fetch(request).catch(() => caches.match('/offline.html')));
         return;
     }
 
-    // Demais requisições → Network-First
-    event.respondWith(
-        fetch(request).catch(() => caches.match(request))
-    );
+    // Demais requisições (Inertia/JSON) → só rede (o navegador cuida); nada é guardado.
 });
 
 // ── Push Notifications ───────────────────────────────────────────────────────

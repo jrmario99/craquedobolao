@@ -22,8 +22,13 @@ class LiquidateChallengesJob implements ShouldQueue
 
     public function handle(ChallengeService $service): void
     {
+        // Convite que ninguém aceitou até o fim do jogo não vira resultado: só é cancelado.
+        Challenge::where('fixture_id', $this->fixtureId)
+            ->where('status', 'pending')
+            ->update(['status' => 'cancelled']);
+
         $challenges = Challenge::where('fixture_id', $this->fixtureId)
-            ->whereIn('status', ['accepted', 'pending'])
+            ->where('status', 'accepted')
             ->get();
 
         if ($challenges->isEmpty()) {

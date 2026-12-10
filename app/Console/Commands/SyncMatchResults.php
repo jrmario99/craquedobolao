@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Events\MatchFinished;
+use App\Models\Challenge;
 use App\Events\MatchUpdated;
 use App\Models\Fixture;
 use App\Models\League;
@@ -71,6 +72,13 @@ class SyncMatchResults extends Command
                 ]);
 
                 $updated++;
+
+                // Jogo cancelado não tem vencedor: desafios em aberto são cancelados.
+                if ($newStatus === 'CANC') {
+                    Challenge::where('fixture_id', $fixture->id)
+                        ->whereIn('status', ['pending', 'accepted'])
+                        ->update(['status' => 'cancelled']);
+                }
 
                 $fresh = $fixture->fresh();
 

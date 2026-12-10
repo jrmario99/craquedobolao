@@ -73,7 +73,8 @@ class PoolController extends Controller
             'season'      => 'required|string|max:10',
             'game_mode'   => 'required|in:classic,shooter,retranqueiro',
             'max_members' => 'nullable|integer|min:2|max:500',
-            'scoring'     => 'nullable|array',
+            'scoring'     => 'nullable|array:exact_score,winner_plus_diff,winner_only,draw_not_exact,wrong',
+            'scoring.*'   => 'integer|min:0|max:100',
             // Prognóstico de temporada
             'forecast_enabled'               => 'nullable|boolean',
             'forecast_points'                => 'nullable|array',
@@ -115,7 +116,7 @@ class PoolController extends Controller
             'settings'    => array_merge($defaultSettings, [
                 'game_mode'            => $validated['game_mode'],
                 'max_members'          => $user->is_vip ? ($validated['max_members'] ?? null) : 10,
-                'scoring'              => $validated['scoring'] ?? $defaultSettings['scoring'],
+                'scoring'              => array_merge($defaultSettings['scoring'], $validated['scoring'] ?? []),
                 'forecast_enabled'     => $forecastEnabled,
                 'forecast_deadline_at' => $forecastDeadlineAt?->toIso8601String(),
                 'forecast_points'      => $forecastPoints,

@@ -32,7 +32,10 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $request->user(),
+                // Nunca o model inteiro: ele leva push_subscription, stripe_id, provider_id etc. para o HTML.
+                'user' => $request->user()?->only([
+                    'id', 'name', 'email', 'handle', 'avatar_url', 'email_verified_at', 'favorite_team_id', 'is_vip',
+                ]),
             ],
         ];
     }

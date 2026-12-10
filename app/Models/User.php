@@ -17,9 +17,8 @@ class User extends Authenticatable
     protected $fillable = [
         'name', 'email', 'password',
         'handle', 'provider', 'provider_id', 'avatar_url',
-        'favorite_team_id', 'is_vip', 'vip_expires_at',
-        'x1_wins', 'x1_losses', 'x1_draws', 'x1_streak',
-        'push_subscription',
+        'favorite_team_id', 'push_subscription',
+        // is_vip, vip_expires_at e x1_* ficam fora de propósito: só o sistema altera (forceFill/increment).
     ];
 
     protected $hidden = [

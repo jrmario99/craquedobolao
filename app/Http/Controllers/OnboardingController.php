@@ -18,21 +18,27 @@ class OnboardingController extends Controller
         return Inertia::render('Onboarding', ['teams' => $teams]);
     }
 
-    public function update(Request $request): RedirectResponse
+    public function update(Request $request, FootballDataService $footballData): RedirectResponse
     {
-        $request->validate([
-            'team_id'   => 'required|integer',
-            'team_name' => 'required|string|max:255',
-            'team_logo' => 'nullable|string|max:500',
-        ]);
+        $request->validate(['team_id' => 'required|integer']);
 
-        $team = Team::firstOrCreate(
-            ['api_id' => $request->team_id],
-            [
-                'name'     => $request->team_name,
-                'logo_url' => $request->team_logo,
-            ]
-        );
+        // Time já conhecido é usado direto; time novo precisa existir na API (nome/escudo vêm de lá,
+        // não do formulário, senão qualquer um cria "times" com nome e imagem arbitrários).
+        $team = Team::firstWhere('api_id', $request->team_id);
+
+        if (! $team) {
+            $apiTeam = collect($footballData->getTeams('BSA'))->firstWhere('id', (int) $request->team_id);
+
+            if (! $apiTeam) {
+                return back()->withErrors(['team_id' => 'Time não encontrado. Tente novamente.']);
+            }
+
+            $team = Team::create([
+                'api_id'   => $apiTeam['id'],
+                'name'     => $apiTeam['name'],
+                'logo_url' => $apiTeam['logo'],
+            ]);
+        }
 
         $request->user()->update(['favorite_team_id' => $team->id]);
 

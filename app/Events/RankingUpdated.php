@@ -2,7 +2,7 @@
 
 namespace App\Events;
 
-use Illuminate\Broadcasting\Channel;
+use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
@@ -21,7 +21,7 @@ class RankingUpdated implements ShouldBroadcast
     public function broadcastOn(): array
     {
         return [
-            new Channel("pool.{$this->poolId}"),
+            new PrivateChannel("pool.{$this->poolId}"),
         ];
     }
 

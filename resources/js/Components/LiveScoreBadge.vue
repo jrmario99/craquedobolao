@@ -27,13 +27,13 @@ onUnmounted(() => {
     <span v-if="status === 'LIVE'"
         class="inline-flex items-center gap-1 bg-red-600 text-white text-[11px] font-black uppercase px-2 py-0.5 rounded-full animate-pulse">
         <span class="w-1.5 h-1.5 bg-white rounded-full"></span>
-        LIVE {{ displayed }}'
+        Ao Vivo {{ displayed }}'
     </span>
 
     <!-- Intervalo -->
     <span v-else-if="status === 'HT'"
         class="inline-flex items-center bg-yellow-500 text-black text-[11px] font-black uppercase px-2 py-0.5 rounded-full">
-        HT
+        Intervalo
     </span>
 
     <!-- Finalizado -->

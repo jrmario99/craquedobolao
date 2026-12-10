@@ -162,7 +162,7 @@ function cancel() {
                 <p class="text-white text-sm">{{ challenge.terms }}</p>
             </div>
 
-            <!-- Palpites (visíveis após aceite) -->
+            <!-- Palpites (revelados quando o jogo trava, 5 min antes do início) -->
             <div v-if="['accepted','completed'].includes(status)"
                 class="grid grid-cols-2 gap-3 mb-5">
                 <!-- Desafiante -->
@@ -171,7 +171,7 @@ function cancel() {
                     <p class="text-canario text-2xl font-black tabular-nums" v-if="challengerGuess">
                         {{ challengerGuess.home_guess }} × {{ challengerGuess.away_guess }}
                     </p>
-                    <p class="text-gray-600 text-sm" v-else>—</p>
+                    <p class="text-gray-500 text-xs" v-else>{{ status === 'accepted' ? '🔒 Revelado no início do jogo' : '—' }}</p>
                     <p v-if="status === 'completed' && challenge.winner?.id === challenge.challenger?.id"
                         class="text-canario text-xs font-bold mt-1">🏆 Vencedor</p>
                 </div>
@@ -181,7 +181,7 @@ function cancel() {
                     <p class="text-canario text-2xl font-black tabular-nums" v-if="challengedGuess">
                         {{ challengedGuess.home_guess }} × {{ challengedGuess.away_guess }}
                     </p>
-                    <p class="text-gray-600 text-sm" v-else>—</p>
+                    <p class="text-gray-500 text-xs" v-else>{{ status === 'accepted' ? '🔒 Revelado no início do jogo' : '—' }}</p>
                     <p v-if="status === 'completed' && challenge.winner?.id === challenge.challenged?.id"
                         class="text-canario text-xs font-bold mt-1">🏆 Vencedor</p>
                 </div>

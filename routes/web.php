@@ -10,6 +10,7 @@ use App\Http\Controllers\PoolController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RankingController;
 use App\Http\Controllers\SeasonForecastController;
+use App\Http\Controllers\UserSearchController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -72,6 +73,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Prognóstico de Temporada
     Route::get('/pools/{pool}/forecasts',  [SeasonForecastController::class, 'index'])->name('pools.forecasts.index');
     Route::post('/pools/{pool}/forecasts', [SeasonForecastController::class, 'store'])->name('pools.forecasts.store');
+
+    // Busca de usuários (para desafios X1)
+    Route::get('/users/search', [UserSearchController::class, 'search'])->name('users.search');
+
+    // Fixtures por liga+rodada (para o formulário de desafio)
+    Route::get('/leagues/{league}/rounds',                        [ChallengeController::class, 'leagueRounds'])->name('leagues.rounds');
+    Route::get('/leagues/{league}/rounds/{round}/fixtures',       [ChallengeController::class, 'roundFixtures'])->name('leagues.round.fixtures');
 
     // Desafios X1
     Route::get('/desafios',                      [ChallengeController::class, 'index'])->name('challenges.index');

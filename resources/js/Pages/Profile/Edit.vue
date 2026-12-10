@@ -4,6 +4,7 @@ import UpdatePasswordForm from './Partials/UpdatePasswordForm.vue';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm.vue';
 import ProfileStatsCard from './Partials/ProfileStatsCard.vue';
 import ProfilePlanCard from './Partials/ProfilePlanCard.vue';
+import H2HCard from './Partials/H2HCard.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { Head } from '@inertiajs/vue3';
 
@@ -15,6 +16,7 @@ defineProps({
     stats:               { type: Object, default: () => ({}) },
     plan:                { type: Object, default: () => ({}) },
     hasPushSubscription: { type: Boolean, default: false },
+    h2h:                 { type: Array,  default: () => [] },
 });
 </script>
 
@@ -51,7 +53,12 @@ defineProps({
 
             </div>
 
-            <!-- Linha 2: senha + exclusão -->
+            <!-- Linha 2: H2H -->
+            <div class="bg-gray-800 rounded-xl border border-gray-700 p-5">
+                <H2HCard :h2h="h2h" />
+            </div>
+
+            <!-- Linha 3: senha + exclusão -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
 
                 <div class="bg-gray-800 rounded-xl border border-gray-700 p-5">

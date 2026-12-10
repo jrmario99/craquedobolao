@@ -20,6 +20,18 @@ class ChallengeService
      */
     public function liquidate(Challenge $challenge): void
     {
+        // Trava a linha: dois jobs para o mesmo jogo não podem contar a vitória duas vezes.
+        DB::transaction(function () use ($challenge) {
+            $locked = Challenge::lockForUpdate()->find($challenge->id);
+
+            if ($locked) {
+                $this->liquidateLocked($locked);
+            }
+        });
+    }
+
+    private function liquidateLocked(Challenge $challenge): void
+    {
         if (! $this->canLiquidate($challenge)) {
             Log::warning("ChallengeService: desafio #{$challenge->id} não pode ser liquidado (status={$challenge->status}).");
             return;
@@ -78,7 +90,7 @@ class ChallengeService
 
     private function canLiquidate(Challenge $challenge): bool
     {
-        return in_array($challenge->status, ['accepted', 'pending']);
+        return $challenge->status === 'accepted';
     }
 
     private function findGuess(int $userId, int $fixtureId): ?Guess
@@ -116,18 +128,18 @@ class ChallengeService
                 // Empate
                 $challenger->increment('x1_draws');
                 $challenged->increment('x1_draws');
-                $challenger->update(['x1_streak' => 0]);
-                $challenged->update(['x1_streak' => 0]);
+                $challenger->forceFill(['x1_streak' => 0])->save();
+                $challenged->forceFill(['x1_streak' => 0])->save();
             } elseif ($winnerId === $challengerId) {
                 $challenger->increment('x1_wins');
                 $challenger->increment('x1_streak');
                 $challenged->increment('x1_losses');
-                $challenged->update(['x1_streak' => 0]);
+                $challenged->forceFill(['x1_streak' => 0])->save();
             } else {
                 $challenged->increment('x1_wins');
                 $challenged->increment('x1_streak');
                 $challenger->increment('x1_losses');
-                $challenger->update(['x1_streak' => 0]);
+                $challenger->forceFill(['x1_streak' => 0])->save();
             }
         });
     }

@@ -179,7 +179,7 @@
 | 4.8 | `Challenges/Index.vue` — abas Pendentes / Ativos / Públicos / Histórico | ✅ |
 | 4.9 | Desafios públicos: qualquer usuário pode aceitar | ✅ |
 | 4.10 | Botão ⚡ X1 no `MatchCard.vue` | ✅ |
-| 4.11 | Histórico H2H no perfil | 🔲 |
+| 4.11 | Histórico H2H no perfil (duelos por adversário, V/E/D + barra visual + últimos duelos expansível) | ✅ |
 
 ### PWA
 

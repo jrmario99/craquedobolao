@@ -1,10 +1,18 @@
 <script setup>
-import { Head, Link } from '@inertiajs/vue3';
+import { ref } from 'vue';
+import { Head } from '@inertiajs/vue3';
+import AuthModal from '@/Components/AuthModal.vue';
 
 defineProps({
     canLogin:    { type: Boolean, default: false },
     canRegister: { type: Boolean, default: false },
 });
+
+const modalOpen = ref(false);
+const modalTab  = ref('login');
+
+const openLogin    = () => { modalTab.value = 'login';    modalOpen.value = true; };
+const openRegister = () => { modalTab.value = 'register'; modalOpen.value = true; };
 
 const features = [
     { icon: '🎯', title: 'Placar Exato', desc: 'Acerte o placar certo e ganhe 10 pontos de uma vez.' },
@@ -30,21 +38,18 @@ const howItWorks = [
         <!-- ── HEADER ────────────────────────────────────────────────────── -->
         <header class="bg-petroleo border-b border-petroleo-400/40 sticky top-0 z-50">
             <div class="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <span class="text-2xl">⚽</span>
-                    <span class="font-display font-black text-lg leading-none">
-                        Craque <span class="text-canario">do Bolão</span>
-                    </span>
+                <div class="flex items-center">
+                    <img src="/images/logo-transparent.png" alt="Craque do Bolão" class="h-9 w-auto" />
                 </div>
                 <nav v-if="canLogin" class="flex items-center gap-2">
-                    <Link :href="route('login')"
+                    <button @click="openLogin"
                         class="text-sm font-bold text-gray-300 hover:text-white px-3 py-1.5 rounded-lg transition-colors">
                         Entrar
-                    </Link>
-                    <Link v-if="canRegister" :href="route('register')"
+                    </button>
+                    <button v-if="canRegister" @click="openRegister"
                         class="text-sm font-black bg-canario text-black px-4 py-1.5 rounded-lg hover:bg-yellow-300 transition-colors">
                         Criar conta
-                    </Link>
+                    </button>
                 </nav>
             </div>
         </header>
@@ -73,14 +78,14 @@ const howItWorks = [
                 </p>
 
                 <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
-                    <Link v-if="canRegister" :href="route('register')"
+                    <button v-if="canRegister" @click="openRegister"
                         class="w-full sm:w-auto font-display font-black text-lg bg-canario text-black px-8 py-4 rounded-xl hover:bg-yellow-300 transition-colors uppercase tracking-wide shadow-lg shadow-canario/20">
                         Quero Jogar Grátis →
-                    </Link>
-                    <Link v-if="canLogin" :href="route('login')"
+                    </button>
+                    <button v-if="canLogin" @click="openLogin"
                         class="w-full sm:w-auto font-bold text-sm text-gray-400 hover:text-white px-6 py-4 transition-colors">
                         Já tenho conta
-                    </Link>
+                    </button>
                 </div>
 
                 <p class="text-gray-600 text-xs mt-4">Sem cartão. Sem aposta real. Só futebol e zueira.</p>
@@ -154,10 +159,10 @@ const howItWorks = [
                     Pronto pra <span class="text-canario">virar craque?</span>
                 </h2>
                 <p class="text-gray-300 mb-8">Crie sua conta gratuita agora e comece a palpitar.</p>
-                <Link v-if="canRegister" :href="route('register')"
+                <button v-if="canRegister" @click="openRegister"
                     class="inline-block font-display font-black text-lg bg-canario text-black px-10 py-4 rounded-xl hover:bg-yellow-300 transition-colors uppercase tracking-wide shadow-xl shadow-black/30">
                     Criar Conta Grátis →
-                </Link>
+                </button>
             </div>
         </section>
 
@@ -166,4 +171,11 @@ const howItWorks = [
             © {{ new Date().getFullYear() }} Craque do Bolão · Nenhuma aposta real envolvida.
         </footer>
     </div>
+
+    <!-- Modal de autenticação -->
+    <AuthModal
+        :open="modalOpen"
+        :initial-tab="modalTab"
+        @close="modalOpen = false"
+    />
 </template>
