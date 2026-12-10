@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -17,6 +19,18 @@ class FootballDataService
 {
     private string $baseUrl;
     private string $token;
+
+    // Fases de mata-mata vêm sem matchday: viram o nome da rodada.
+    private const STAGE_NAMES = [
+        'PLAYOFFS'       => 'Playoffs',
+        'LAST_64'        => '32-avos de final',
+        'LAST_32'        => '16-avos de final',
+        'LAST_16'        => 'Oitavas de final',
+        'QUARTER_FINALS' => 'Quartas de final',
+        'SEMI_FINALS'    => 'Semifinal',
+        'THIRD_PLACE'    => 'Disputa de 3º lugar',
+        'FINAL'          => 'Final',
+    ];
 
     // Status football-data.org → formato interno (padrão api-football)
     private const STATUS_MAP = [
@@ -120,8 +134,16 @@ class FootballDataService
      */
     public function getTeams(string $competitionCode): array
     {
-        $data = $this->get("competitions/{$competitionCode}/teams");
-        $teams = $data['teams'] ?? [];
+        // Lista de times quase não muda e o onboarding chamava a API a cada visita (cota de 10 req/min).
+        $key   = "football_data:teams:{$competitionCode}";
+        $teams = Cache::get($key);
+
+        if ($teams === null) {
+            $teams = $this->get("competitions/{$competitionCode}/teams")['teams'] ?? [];
+            if ($teams) {
+                Cache::put($key, $teams, now()->addDay()); // falha da API não fica em cache
+            }
+        }
 
         return array_map(fn(array $t) => [
             'id'        => $t['id'],
@@ -150,16 +172,21 @@ class FootballDataService
 
     private function get(string $endpoint, array $params = []): array
     {
-        $response = Http::withHeaders([
-            'X-Auth-Token' => $this->token,
-        ])->get("{$this->baseUrl}/{$endpoint}", $params);
+        // 429 = estourou 10 req/min: espera o tempo que a API manda (X-RequestCounter-Reset) e tenta de novo.
+        $response = Http::withHeaders(['X-Auth-Token' => $this->token])
+            ->timeout(20)
+            ->retry(2, function (int $attempt, \Throwable $e) {
+                $reset = $e instanceof RequestException ? (int) $e->response->header('X-RequestCounter-Reset') : 0;
+                return min(max($reset, 1), 61) * 1000;
+            }, fn (\Throwable $e) => $e instanceof RequestException && $e->response->status() === 429, throw: false)
+            ->get("{$this->baseUrl}/{$endpoint}", $params);
 
         if ($response->failed()) {
             Log::error('football-data.org request failed', [
                 'endpoint' => $endpoint,
                 'params'   => $params,
                 'status'   => $response->status(),
-                'body'     => $response->body(),
+                'body'     => mb_substr($response->body(), 0, 500),
             ]);
             return [];
         }
@@ -182,6 +209,18 @@ class FootballDataService
         $statusShort = self::STATUS_MAP[$m['status'] ?? 'SCHEDULED'] ?? 'NS';
         $isLive      = in_array($statusShort, ['LIVE', 'HT']);
         $matchday    = $m['matchday'] ?? null;
+        $stage       = $m['stage'] ?? null;
+        // No mata-mata a API reusa matchday 1/2 para ida/volta: sem isso, oitavas caíam na "Rodada 1" da fase de liga.
+        if (isset(self::STAGE_NAMES[$stage])) {
+            $leg   = match ($matchday) { 1 => ' (ida)', 2 => ' (volta)', default => '' };
+            $round = self::STAGE_NAMES[$stage] . ($stage === 'FINAL' ? '' : $leg);
+        } elseif ($matchday !== null) {
+            $round = "Regular Season - {$matchday}";
+        } else {
+            $round = $stage ? ucfirst(strtolower(str_replace('_', ' ', $stage))) : 'Fase única';
+        }
+        // Bolão vale o placar dos 90 min: no mata-mata o fullTime da API soma prorrogação e pênaltis.
+        $final       = $m['score']['regularTime'] ?? $m['score']['fullTime'] ?? [];
 
         return [
             'fixture' => [
@@ -194,8 +233,8 @@ class FootballDataService
                 ],
             ],
             'league' => [
-                // Mesmo formato do api-football: "Regular Season - N"
-                'round' => $matchday !== null ? "Regular Season - {$matchday}" : null,
+                // Mesmo formato do api-football: "Regular Season - N" (ou nome da fase no mata-mata)
+                'round' => $round,
             ],
             'teams' => [
                 'home' => [
@@ -210,8 +249,8 @@ class FootballDataService
                 ],
             ],
             'goals' => [
-                'home' => $m['score']['fullTime']['home'] ?? null,
-                'away' => $m['score']['fullTime']['away'] ?? null,
+                'home' => $final['home'] ?? null,
+                'away' => $final['away'] ?? null,
             ],
             'score' => [
                 'halftime' => [

@@ -182,7 +182,7 @@ php artisan arena:sync-season 71 2025
 php artisan arena:sync-predictions
 ```
 
-**Camada 3 — Resultados** (automático a cada 30min via scheduler, ou manualmente):
+**Camada 3 — Resultados** (automático a cada 2 min via scheduler; sem jogo em andamento não chama a API):
 
 ```bash
 php artisan arena:sync-results
@@ -244,8 +244,9 @@ Adicione uma entrada no crontab do servidor:
 
 O scheduler executa automaticamente:
 
+- `arena:sync-season` (sem argumentos) — todo dia às 4h (UTC), todas as ligas ativas: datas, remarcações, jogos perdidos
 - `arena:sync-predictions` — todo dia às 3h
-- `arena:sync-results` — a cada 30 minutos
+- `arena:sync-results` — a cada 2 minutos
 - `arena:lock-upcoming-guesses` — a cada minuto
 
 ---

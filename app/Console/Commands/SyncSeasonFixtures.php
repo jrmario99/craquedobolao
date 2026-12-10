@@ -10,13 +10,31 @@ use Illuminate\Console\Command;
 
 class SyncSeasonFixtures extends Command
 {
-    protected $signature = 'arena:sync-season {competition : Código da competição, ex: BSA} {season : Ano da temporada}';
-    protected $description = 'Camada 1 Smart Sync: importa todos os jogos de uma liga/temporada';
+    protected $signature = 'arena:sync-season
+        {competition? : Código da competição, ex: BSA (vazio = todas as ligas ativas)}
+        {season? : Ano da temporada (vazio = temporada atual da liga)}';
+    protected $description = 'Camada 1 Smart Sync: importa/atualiza todos os jogos de uma liga/temporada (datas, remarcações, status)';
 
     public function handle(FootballDataService $api): int
     {
-        $code   = strtoupper(trim($this->argument('competition')));
-        $season = (int) $this->argument('season');
+        if (! $this->argument('competition')) {
+            // Modo diário do scheduler: uma chamada por liga ativa
+            $ok = true;
+            foreach (League::where('is_active', true)->whereNotNull('current_season')->get() as $league) {
+                $ok = $this->syncLeague($api, $league->api_id, (int) $league->current_season) === self::SUCCESS && $ok;
+            }
+            return $ok ? self::SUCCESS : self::FAILURE;
+        }
+
+        return $this->syncLeague(
+            $api,
+            strtoupper(trim($this->argument('competition'))),
+            (int) ($this->argument('season') ?: League::where('api_id', strtoupper(trim($this->argument('competition'))))->value('current_season')),
+        );
+    }
+
+    private function syncLeague(FootballDataService $api, string $code, int $season): int
+    {
 
         $league = League::where('api_id', $code)->first();
 
@@ -46,7 +64,10 @@ class SyncSeasonFixtures extends Command
             $score = $item['score'];
             $rnd   = $item['league'];
 
-            Fixture::updateOrCreate(
+            $existing  = Fixture::firstWhere('api_id', $f['id']);
+            $oldStatus = $existing?->status;
+
+            $fixture = Fixture::updateOrCreate(
                 ['api_id' => $f['id']],
                 [
                     'league_id'        => $league->id,
@@ -68,6 +89,12 @@ class SyncSeasonFixtures extends Command
                     'elapsed_minutes'  => $f['status']['elapsed'],
                 ]
             );
+
+            // Jogo que o sync de resultados perdeu (servidor fora, adiado, etc.) também é pontuado aqui.
+            // Jogo novo não dispara nada: não tem palpites.
+            if ($existing) {
+                $fixture->applyStatusChange($oldStatus);
+            }
 
             $upserted++;
             $bar->advance();

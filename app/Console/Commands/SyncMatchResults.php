@@ -2,8 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Events\MatchFinished;
-use App\Models\Challenge;
 use App\Events\MatchUpdated;
 use App\Models\Fixture;
 use App\Models\League;
@@ -23,8 +21,10 @@ class SyncMatchResults extends Command
     {
         $this->info('Sincronizando resultados...');
 
+        // Mesma janela da consulta à API (ontem→hoje). Jogo "NS" mais antigo que isso (adiado sem aviso)
+        // fica com o sync diário da temporada; senão cada execução gastaria cota à toa.
         $fixtures = Fixture::whereIn('status', self::ACTIVE_STATUSES)
-            ->where('date', '<=', Carbon::now()->addHours(2))
+            ->whereBetween('date', [Carbon::yesterday(), Carbon::now()->addHours(2)])
             ->with('league')
             ->get();
 
@@ -59,8 +59,8 @@ class SyncMatchResults extends Command
                     continue;
                 }
 
-                $newStatus   = $f['status']['short'];
-                $wasFinished = $fixture->status !== 'FT' && $newStatus === 'FT';
+                $newStatus = $f['status']['short'];
+                $oldStatus = $fixture->status;
 
                 $fixture->update([
                     'home_score'      => $goals['home'],
@@ -73,17 +73,9 @@ class SyncMatchResults extends Command
 
                 $updated++;
 
-                // Jogo cancelado não tem vencedor: desafios em aberto são cancelados.
-                if ($newStatus === 'CANC') {
-                    Challenge::where('fixture_id', $fixture->id)
-                        ->whereIn('status', ['pending', 'accepted'])
-                        ->update(['status' => 'cancelled']);
-                }
-
                 $fresh = $fixture->fresh();
 
-                if ($wasFinished && ! $fixture->points_processed) {
-                    MatchFinished::dispatch($fresh);
+                if ($fresh->applyStatusChange($oldStatus)) {
                     $finished++;
                     $this->line("Jogo finalizado: {$fixture->home_team_name} x {$fixture->away_team_name} ({$goals['home']}-{$goals['away']})");
                 } elseif (in_array($newStatus, self::LIVE_STATUSES)) {
