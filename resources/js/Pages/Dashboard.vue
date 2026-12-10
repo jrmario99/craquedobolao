@@ -39,24 +39,6 @@ const totalPendingGuesses = computed(() =>
 
     <AppLayout title="Início">
 
-        <template #mobile-header>
-            <header class="bg-petroleo shadow-lg">
-                <div class="flex items-center justify-between px-4 py-3">
-                    <div>
-                        <p class="text-gray-400 text-[11px]">Bem-vindo,</p>
-                        <p class="text-white font-display font-bold text-base leading-tight">{{ user.name }}</p>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <span v-if="isVip" class="text-[10px] bg-canario text-black font-black uppercase px-2 py-0.5 rounded-full">👑 VIP</span>
-                        <Link :href="route('profile.edit')">
-                            <div class="w-9 h-9 rounded-full bg-petroleo-400 ring-2 ring-canario/30 flex items-center justify-center text-white font-bold text-sm">
-                                {{ user.name?.charAt(0)?.toUpperCase() }}
-                            </div>
-                        </Link>
-                    </div>
-                </div>
-            </header>
-        </template>
 
         <div class="w-full px-4 md:px-8 pt-4 pb-8 space-y-6">
 

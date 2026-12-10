@@ -74,8 +74,15 @@ function shareWhatsApp() {
     window.open(`https://wa.me/?text=${msg}`, '_blank');
 }
 
-function copyLink() {
-    navigator.clipboard.writeText(props.inviteUrl);
+const copied = ref(false);
+async function copyLink() {
+    try {
+        await navigator.clipboard.writeText(props.inviteUrl);
+        copied.value = true;
+        setTimeout(() => (copied.value = false), 2500);
+    } catch {
+        window.prompt('Copie o link do desafio:', props.inviteUrl);
+    }
 }
 
 function accept() {
@@ -262,7 +269,7 @@ function cancel() {
                         class="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-gray-300 text-sm focus:outline-none select-all" />
                     <button @click="copyLink"
                         class="px-3 py-2 bg-gray-700 rounded-lg text-gray-300 text-sm hover:bg-gray-600 transition-colors">
-                        Copiar
+                        {{ copied ? '✓ Copiado' : 'Copiar' }}
                     </button>
                 </div>
                 <button @click="shareWhatsApp"

@@ -31,6 +31,12 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            // Mensagens de ->with('success'|'error'|'info') — o AppLayout mostra como toast.
+            'flash' => fn () => array_filter([
+                'success' => $request->session()->get('success'),
+                'error'   => $request->session()->get('error'),
+                'info'    => $request->session()->get('info'),
+            ]),
             'auth' => [
                 // Nunca o model inteiro: ele leva push_subscription, stripe_id, provider_id etc. para o HTML.
                 'user' => $request->user()?->only([

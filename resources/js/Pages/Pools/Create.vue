@@ -45,14 +45,6 @@ function submit() {
 
     <AppLayout title="Novo Bolão" :back-href="route('pools.index')">
 
-        <template #mobile-header>
-            <header class="bg-petroleo shadow-lg">
-                <div class="flex items-center gap-3 px-4 py-3">
-                    <Link :href="route('pools.index')" class="text-gray-300 hover:text-white">‹</Link>
-                    <h1 class="text-white font-display font-bold text-lg">Novo Bolão</h1>
-                </div>
-            </header>
-        </template>
 
         <form @submit.prevent="submit" class="max-w-2xl mx-auto px-4 md:px-8 pt-5 space-y-5">
 

@@ -1,14 +1,29 @@
 <script setup>
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { Link, usePage, router } from '@inertiajs/vue3';
+import ToastNotification from '@/Components/ToastNotification.vue';
 
 defineProps({
     title:    { type: String, default: '' },
     backHref: { type: String, default: null },
 });
 
-const user = usePage().props.auth?.user;
+const page = usePage();
+const user = page.props.auth?.user;
 const menuOpen = ref(false);
+
+// Mensagens do servidor (flash) e erros que não pertencem a um campo de formulário
+const flashToast = ref(null);
+// (erros de campo já aparecem embaixo do campo; estes não têm onde aparecer)
+const LOOSE_ERRORS = ['accept', 'decline', 'cancel', 'fixture_id', 'challenged_id'];
+watch(() => [page.props.flash, page.props.errors], ([flash, errors]) => {
+    if (flash?.error)        flashToast.value?.show(flash.error, 'error');
+    else if (flash?.success) flashToast.value?.show(flash.success, 'success');
+    else if (flash?.info)    flashToast.value?.show(flash.info, 'info');
+
+    const loose = LOOSE_ERRORS.find(k => errors?.[k]);
+    if (loose) flashToast.value?.show(errors[loose], 'error');
+}, { deep: true, immediate: true, flush: 'post' });
 
 function logout() {
     menuOpen.value = false;
@@ -61,7 +76,8 @@ const navItems = [
         <div v-if="menuOpen" class="fixed inset-0 z-40" @click="menuOpen = false" />
 
         <!-- ══ TOP NAV ════════════════════════════════════════════════════ -->
-        <header class="bg-petroleo border-b border-petroleo-400/40 sticky top-0 z-50">
+        <!-- safe-area: no iPhone instalado como app, a barra de status cobria o topo -->
+        <header class="bg-petroleo border-b border-petroleo-400/40 sticky top-0 z-50 pt-[env(safe-area-inset-top)]">
             <div class="flex items-center h-14 px-4 md:px-6 gap-3">
 
                 <!-- Botão voltar — mobile -->
@@ -114,7 +130,9 @@ const navItems = [
                 <div class="relative shrink-0">
                     <button
                         @click="menuOpen = !menuOpen"
-                        class="w-8 h-8 rounded-full bg-canario flex items-center justify-center text-petroleo font-black text-xs hover:bg-yellow-300 transition-colors"
+                        aria-label="Menu da conta"
+                        :aria-expanded="menuOpen"
+                        class="w-9 h-9 rounded-full bg-canario flex items-center justify-center text-petroleo font-black text-xs hover:bg-yellow-300 transition-colors"
                     >
                         {{ user?.name?.charAt(0)?.toUpperCase() }}
                     </button>
@@ -154,12 +172,14 @@ const navItems = [
         </div>
 
         <!-- Conteúdo principal -->
-        <main class="pb-24 md:pb-8">
+        <main class="pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-8">
             <slot />
         </main>
 
+        <ToastNotification ref="flashToast" />
+
         <!-- ══ BOTTOM NAV — só mobile ═════════════════════════════════════ -->
-        <nav class="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-petroleo border-t border-petroleo-400">
+        <nav class="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-petroleo border-t border-petroleo-400 pb-[env(safe-area-inset-bottom)]">
             <div class="flex items-center justify-around h-16 px-2">
                 <Link
                     v-for="item in navItems"
@@ -171,7 +191,7 @@ const navItems = [
                     ]"
                 >
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" v-html="item.icon" />
-                    <span class="text-[10px] font-bold uppercase tracking-wide">{{ item.label }}</span>
+                    <span class="text-[11px] font-bold uppercase tracking-wide">{{ item.label }}</span>
                 </Link>
             </div>
         </nav>

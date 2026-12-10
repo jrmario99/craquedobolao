@@ -50,22 +50,6 @@ onUnmounted(() => {
 
     <AppLayout :title="`Ranking · ${pool.name}`" :back-href="route('pools.show', pool.id)">
 
-        <template #mobile-header>
-            <header class="bg-petroleo shadow-lg">
-                <div class="flex items-center gap-3 px-4 py-3">
-                    <Link :href="route('pools.show', pool.id)" class="text-gray-300 hover:text-white text-xl">‹</Link>
-                    <div class="flex-1 min-w-0">
-                        <h1 class="text-white font-bold text-base truncate">Ranking</h1>
-                        <p class="text-gray-400 text-xs truncate">{{ pool.name }}</p>
-                    </div>
-                    <span v-if="liveMode" class="flex items-center gap-1 text-[10px] text-green-400 font-bold">
-                        <span class="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse inline-block"></span> Ao Vivo
-                    </span>
-                    <button v-else @click="refreshRanking" :disabled="loading"
-                        class="text-xs bg-gray-700 text-white px-2 py-1 rounded-lg disabled:opacity-50">{{ loading ? '…' : '↻' }}</button>
-                </div>
-            </header>
-        </template>
 
         <template #header-right>
             <span v-if="liveMode" class="flex items-center gap-1 text-xs text-green-400 font-bold">

@@ -21,16 +21,11 @@ const modeLabels = { classic: 'Clássico', shooter: 'Atirador', retranqueiro: 'R
 
     <AppLayout title="Meus Bolões">
 
-        <template #mobile-header>
-            <header class="bg-petroleo shadow-lg">
-                <div class="flex items-center justify-between px-4 py-3">
-                    <h1 class="text-white font-display font-bold text-lg">Meus Bolões</h1>
-                    <Link :href="route('pools.create')"
-                        class="bg-canario text-petroleo font-black text-sm px-3 py-1.5 rounded-xl">
-                        + Criar
-                    </Link>
-                </div>
-            </header>
+        <template #header-right>
+            <Link :href="route('pools.create')"
+                class="md:hidden bg-canario text-petroleo font-black text-sm px-3 py-1.5 rounded-xl shrink-0">
+                + Criar
+            </Link>
         </template>
 
         <template #header-actions>

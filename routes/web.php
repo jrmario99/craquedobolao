@@ -65,6 +65,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/pools',           [PoolController::class, 'store'])->name('pools.store');
     Route::get('/pools/{pool}',     [PoolController::class, 'show'])->name('pools.show');
     Route::delete('/pools/{pool}',  [PoolController::class, 'destroy'])->name('pools.destroy');
+    Route::delete('/pools/{pool}/membership', [PoolController::class, 'leave'])->name('pools.leave');
 
     // Rankings
     Route::get('/pools/{pool}/ranking',      [RankingController::class, 'show'])->name('rankings.show');

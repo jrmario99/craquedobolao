@@ -39,7 +39,7 @@ const howItWorks = [
         <header class="bg-petroleo border-b border-petroleo-400/40 sticky top-0 z-50">
             <div class="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
                 <div class="flex items-center">
-                    <img src="/images/logo-transparent.png" alt="Craque do Bolão" class="h-9 w-auto" />
+                    <img src="/images/logo-sm.png" alt="Craque do Bolão" class="h-9 w-auto" />
                 </div>
                 <nav v-if="canLogin" class="flex items-center gap-2">
                     <button @click="openLogin"

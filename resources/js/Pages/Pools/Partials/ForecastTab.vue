@@ -129,7 +129,12 @@ function submit() {
 
     router.post(route('pools.forecasts.store', props.pool.id), { forecasts }, {
         preserveScroll: true,
-        onSuccess: () => {
+        onSuccess: (page) => {
+            // O servidor responde com redirect mesmo quando recusa (prazo encerrado etc.)
+            if (page.props.flash?.error) {
+                flashMsg.value = { text: page.props.flash.error, type: 'error' };
+                return;
+            }
             flashMsg.value = { text: 'Prognóstico salvo! 🎉', type: 'success' };
             load();
         },

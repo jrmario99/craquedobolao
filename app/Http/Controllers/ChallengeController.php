@@ -193,6 +193,11 @@ class ChallengeController extends Controller
         $user   = $request->user();
         $userId = $user?->id;
 
+        // Visitante: depois de entrar ou criar conta, volta para este desafio
+        if (! $user) {
+            redirect()->setIntendedUrl($request->fullUrl());
+        }
+
         // Palpites só aparecem quando o jogo trava: antes disso ainda dá para editar
         // e revelar permitiria copiar/contra-apostar o adversário.
         $challengerGuess = null;

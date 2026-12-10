@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { ref, watch, onUnmounted } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import InputError from '@/Components/InputError.vue';
 
@@ -18,6 +18,8 @@ watch(() => props.open, (v) => {
     if (v) document.body.classList.add('overflow-hidden');
     else   document.body.classList.remove('overflow-hidden');
 });
+// Login/cadastro troca de página com o modal ainda aberto: sem isso o body ficava sem rolagem.
+onUnmounted(() => document.body.classList.remove('overflow-hidden'));
 
 // ── Login ────────────────────────────────────────────────────────────────────
 const loginForm = useForm({ email: '', password: '', remember: false });

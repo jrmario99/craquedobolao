@@ -94,25 +94,6 @@ watch(() => props.leagueId, scrollToActiveRound);
 
     <AppLayout title="Palpites">
 
-        <!-- Header mobile -->
-        <template #mobile-header>
-            <header class="bg-petroleo shadow-lg">
-                <div class="flex items-center justify-between px-4 py-3">
-                    <div class="flex items-center gap-2">
-                        <span class="text-canario text-xl">⚽</span>
-                        <span class="text-white font-display font-bold text-lg leading-none">Palpites</span>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <span v-if="isVip" class="text-[10px] bg-canario text-black font-black uppercase px-2 py-0.5 rounded-full">👑 VIP</span>
-                        <Link :href="route('profile.edit')">
-                            <div class="w-8 h-8 rounded-full bg-petroleo-400 ring-2 ring-canario/30 flex items-center justify-center text-white font-bold text-sm">
-                                {{ user.name?.charAt(0)?.toUpperCase() }}
-                            </div>
-                        </Link>
-                    </div>
-                </div>
-            </header>
-        </template>
 
         <template #header-right>
             <span v-if="isVip" class="text-[10px] bg-canario text-black font-black uppercase px-2 py-0.5 rounded-full">👑 VIP</span>
@@ -160,7 +141,7 @@ watch(() => props.leagueId, scrollToActiveRound);
             <div v-if="leagues.length === 0" class="mt-16 text-center">
                 <div class="text-6xl mb-4">⚽</div>
                 <p class="text-gray-400 text-lg font-bold">Nenhuma liga ativa</p>
-                <p class="text-gray-600 text-sm mt-1">Execute <code class="bg-gray-800 px-1 py-0.5 rounded text-canario">php artisan arena:import-league 71 2024</code> para importar jogos.</p>
+                <p class="text-gray-400 text-sm mt-1">Os jogos ainda não foram carregados. Volte daqui a pouco.</p>
             </div>
 
             <template v-else>

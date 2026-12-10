@@ -76,7 +76,8 @@ class GuessController extends Controller
             [
                 'home_guess' => $validated['home_guess'],
                 'away_guess' => $validated['away_guess'],
-                'is_joker'   => $validated['is_joker'] ?? false,
+                // is_joker ausente (cópia para outros bolões) mantém o Coringa que já existe
+                ...($request->has('is_joker') ? ['is_joker' => $validated['is_joker']] : []),
             ]
         );
 

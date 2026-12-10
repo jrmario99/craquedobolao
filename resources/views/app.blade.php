@@ -2,26 +2,26 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
         <title inertia>{{ config('app.name', 'Craque do Bolão') }}</title>
 
         <!-- SEO -->
-        <meta name="description" content="Palpite, compete e zarpa seus amigos no bolão de futebol mais animado do Brasil. Placar exato, ranking ao vivo e muito mais!">
+        <meta name="description" content="Palpite, compete e zoa seus amigos no bolão de futebol mais animado do Brasil. Placar exato, ranking ao vivo e muito mais!">
         <meta name="robots" content="index, follow">
 
         <!-- Open Graph / WhatsApp / Facebook -->
         <meta property="og:type" content="website">
         <meta property="og:site_name" content="Craque do Bolão">
         <meta property="og:title" content="Craque do Bolão — Bolão de Futebol com Amigos">
-        <meta property="og:description" content="Palpite, compete e zarpa seus amigos no bolão de futebol mais animado do Brasil!">
+        <meta property="og:description" content="Palpite, compete e zoa seus amigos no bolão de futebol mais animado do Brasil!">
         <meta property="og:image" content="{{ asset('og-image.png') }}">
         <meta property="og:url" content="{{ url()->current() }}">
 
         <!-- Twitter Card -->
         <meta name="twitter:card" content="summary_large_image">
         <meta name="twitter:title" content="Craque do Bolão — Bolão de Futebol com Amigos">
-        <meta name="twitter:description" content="Palpite, compete e zarpa seus amigos no bolão de futebol mais animado do Brasil!">
+        <meta name="twitter:description" content="Palpite, compete e zoa seus amigos no bolão de futebol mais animado do Brasil!">
         <meta name="twitter:image" content="{{ asset('og-image.png') }}">
 
         <!-- PWA -->

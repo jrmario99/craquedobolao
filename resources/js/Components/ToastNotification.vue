@@ -10,16 +10,23 @@ const props = defineProps({
 const emit = defineEmits(['close']);
 
 const show = ref(props.visible);
+const text = ref(props.message);
+const kind = ref(props.type);
+let timer;
 
-watch(() => props.visible, (val) => {
-    show.value = val;
-    if (val) {
-        setTimeout(() => {
-            show.value = false;
-            emit('close');
-        }, 2500);
-    }
-});
+function open(msg, t = 'success') {
+    text.value = msg;
+    kind.value = t;
+    show.value = true;
+    clearTimeout(timer);
+    // erro fica mais tempo na tela para dar tempo de ler
+    timer = setTimeout(() => { show.value = false; emit('close'); }, t === 'error' ? 5000 : 2500);
+}
+
+watch(() => props.visible, (val) => { if (val) open(props.message, props.type); });
+
+// Uso por ref: toast.value.show('Link copiado!', 'success')
+defineExpose({ show: open });
 
 const icons = {
     success: '✅',
@@ -45,10 +52,13 @@ const colors = {
     >
         <div
             v-if="show"
-            :class="['fixed bottom-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-3 rounded-xl border shadow-lg min-w-[220px] max-w-[90vw]', colors[type]]"
+            role="status"
+            aria-live="polite"
+            @click="show = false"
+            :class="['fixed bottom-20 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-2 px-4 py-3 rounded-xl border shadow-lg min-w-[220px] max-w-[90vw]', colors[kind]]"
         >
-            <span class="text-lg">{{ icons[type] }}</span>
-            <span class="text-sm font-bold">{{ message }}</span>
+            <span class="text-lg">{{ icons[kind] }}</span>
+            <span class="text-sm font-bold">{{ text }}</span>
         </div>
     </Transition>
 </template>

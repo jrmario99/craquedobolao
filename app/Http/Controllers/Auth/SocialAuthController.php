@@ -68,6 +68,6 @@ class SocialAuthController extends Controller
             return redirect()->route('onboarding');
         }
 
-        return redirect()->route('dashboard');
+        return redirect()->intended(route('dashboard'));
     }
 }

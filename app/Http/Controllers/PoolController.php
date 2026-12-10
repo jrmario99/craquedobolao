@@ -7,6 +7,7 @@ use App\Models\Pool;
 use App\Models\PoolMember;
 use App\Models\Fixture;
 use App\Models\Guess;
+use App\Jobs\UpdateRankingCacheJob;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -470,12 +471,29 @@ class PoolController extends Controller
         }
 
         PoolMember::create([
-            'pool_id'  => $pool->id,
-            'user_id'  => $user->id,
-            'joined_at'=> now(),
+            'pool_id'      => $pool->id,
+            'user_id'      => $user->id,
+            'joined_at'    => now(),
+            // quem saiu e voltou recupera os pontos dos palpites que já tinha feito
+            'total_points' => Guess::where('pool_id', $pool->id)->where('user_id', $user->id)->sum('points_earned'),
         ]);
 
         return redirect()->route('pools.show', $pool)->with('success', "Você entrou no bolão \"{$pool->name}\"!");
+    }
+
+    /** Membro (não dono) sai do bolão. Os palpites ficam guardados caso volte pelo convite. */
+    public function leave(Request $request, Pool $pool): RedirectResponse
+    {
+        $user = $request->user();
+
+        if ($pool->owner_id === $user->id) {
+            return back()->with('error', 'O dono não pode sair. Encerre o bolão.');
+        }
+
+        PoolMember::where('pool_id', $pool->id)->where('user_id', $user->id)->delete();
+        UpdateRankingCacheJob::dispatch($pool->id);
+
+        return redirect()->route('pools.index')->with('success', "Você saiu do bolão \"{$pool->name}\".");
     }
 
     /** Encerra (desativa) um bolão */

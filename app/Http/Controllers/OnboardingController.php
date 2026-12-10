@@ -42,11 +42,12 @@ class OnboardingController extends Controller
 
         $request->user()->update(['favorite_team_id' => $team->id]);
 
-        return redirect()->route('dashboard');
+        // Quem chegou por convite (/join, /x1) volta para ele
+        return redirect()->intended(route('dashboard'));
     }
 
     public function skip(): RedirectResponse
     {
-        return redirect()->route('dashboard');
+        return redirect()->intended(route('dashboard'));
     }
 }

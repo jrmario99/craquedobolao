@@ -37,20 +37,20 @@ function medalBg(rank) {
         <!-- ── Cabeçalho ─────────────────────────────────────────────────── -->
         <div class="grid items-center px-2 py-2 bg-gray-800/80 border-b border-gray-700
                     text-[10px] font-black uppercase tracking-widest text-gray-500
-                    grid-cols-[2rem_1fr_3rem_4rem_2.5rem_2.5rem_2.5rem]
+                    grid-cols-[2rem_1fr_2.5rem_3.5rem]
                     sm:grid-cols-[2rem_1fr_3.5rem_4.5rem_3rem_3rem_3rem]">
             <span class="text-center">#</span>
             <span class="pl-9">Jogador</span>
             <span class="text-center">Tend.</span>
             <span class="text-center text-canario">PTS</span>
             <!-- coluna oculta no round view -->
-            <span :class="['text-center', isRoundView ? 'opacity-0' : '']" title="Acerto no alvo (placar exato)">🎯</span>
-            <span :class="['text-center', isRoundView ? 'opacity-0' : '']" title="Nº de acertos (vencedor certo)">✔</span>
-            <span :class="['text-center', isRoundView ? 'opacity-0' : '']" title="Campeão de rodada">🏆</span>
+            <span :class="['hidden sm:block text-center', isRoundView ? 'opacity-0' : '']" title="Acerto no alvo (placar exato)">🎯</span>
+            <span :class="['hidden sm:block text-center', isRoundView ? 'opacity-0' : '']" title="Nº de acertos (vencedor certo)">✔</span>
+            <span :class="['hidden sm:block text-center', isRoundView ? 'opacity-0' : '']" title="Campeão de rodada">🏆</span>
         </div>
 
         <!-- ── Vazio ──────────────────────────────────────────────────────── -->
-        <div v-if="ranking.length === 0" class="py-10 text-center text-gray-600 text-sm">
+        <div v-if="ranking.length === 0" class="py-10 text-center text-gray-400 text-sm">
             Nenhum participante ainda.
         </div>
 
@@ -60,7 +60,7 @@ function medalBg(rank) {
             :key="entry.user_id ?? index"
             :class="[
                 'grid items-center px-2 py-2 border-t border-gray-700/40 transition-colors',
-                'grid-cols-[2rem_1fr_3rem_4rem_2.5rem_2.5rem_2.5rem]',
+                'grid-cols-[2rem_1fr_2.5rem_3.5rem]',
                 'sm:grid-cols-[2rem_1fr_3.5rem_4.5rem_3rem_3rem_3rem]',
                 highlightUser && entry.user_id === currentUserId
                     ? 'bg-petroleo/25 ring-1 ring-inset ring-canario/30'
@@ -91,10 +91,10 @@ function medalBg(rank) {
                 <div class="min-w-0">
                     <p :class="['text-xs font-bold truncate leading-tight', entry.user_id === currentUserId ? 'text-canario' : 'text-white']">
                         {{ entry.name }}
-                        <span v-if="entry.user_id === currentUserId" class="text-[9px] font-normal text-gray-600 ml-0.5">você</span>
+                        <span v-if="entry.user_id === currentUserId" class="text-[10px] font-normal text-gray-400 ml-0.5">você</span>
                     </p>
                     <p v-if="entry.is_champion" class="text-[9px] text-yellow-400 font-bold leading-none mt-0.5">🏆 campeão da rodada</p>
-                    <p v-else-if="entry.handle" class="text-gray-600 text-[10px] leading-none mt-0.5 truncate">@{{ entry.handle }}</p>
+                    <p v-else-if="entry.handle" class="text-gray-400 text-[11px] leading-none mt-0.5 truncate">@{{ entry.handle }}</p>
                 </div>
             </div>
 
@@ -125,7 +125,7 @@ function medalBg(rank) {
             </div>
 
             <!-- 🎯 Acerto no alvo (placar exato) -->
-            <div :class="['text-center', isRoundView ? 'opacity-0 pointer-events-none' : '']">
+            <div :class="['hidden sm:block text-center', isRoundView ? 'opacity-0 pointer-events-none' : '']">
                 <span :class="[
                     'inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-black tabular-nums',
                     (entry.exact_count ?? 0) > 0 ? 'bg-green-900/60 text-green-400 ring-1 ring-green-700/50' : 'text-gray-700'
@@ -133,7 +133,7 @@ function medalBg(rank) {
             </div>
 
             <!-- ✔ Nº de acertos (vencedor certo) -->
-            <div :class="['text-center', isRoundView ? 'opacity-0 pointer-events-none' : '']">
+            <div :class="['hidden sm:block text-center', isRoundView ? 'opacity-0 pointer-events-none' : '']">
                 <span :class="[
                     'inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-black tabular-nums',
                     (entry.winner_count ?? 0) > 0 ? 'bg-blue-900/60 text-blue-300 ring-1 ring-blue-700/50' : 'text-gray-700'
@@ -141,7 +141,7 @@ function medalBg(rank) {
             </div>
 
             <!-- 🏆 Campeão de rodada -->
-            <div :class="['text-center', isRoundView ? 'opacity-0 pointer-events-none' : '']">
+            <div :class="['hidden sm:block text-center', isRoundView ? 'opacity-0 pointer-events-none' : '']">
                 <span :class="[
                     'inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-black tabular-nums',
                     (entry.round_wins ?? 0) > 0 ? 'bg-yellow-900/60 text-yellow-400 ring-1 ring-yellow-700/50' : 'text-gray-700'

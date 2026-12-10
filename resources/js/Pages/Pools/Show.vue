@@ -54,7 +54,8 @@ async function copyInviteLink() {
         toast.value?.show('Link copiado!', 'success');
         setTimeout(() => (copied.value = false), 2500);
     } catch {
-        toast.value?.show('Não foi possível copiar.', 'error');
+        // Navegador bloqueou a área de transferência: mostra o link para copiar à mão
+        window.prompt('Copie o link do convite:', props.pool.invite_url);
     }
 }
 
@@ -65,6 +66,11 @@ function whatsappShare() {
 
 function leavePool() {
     if (!confirm('Tem certeza que quer sair do bolão?')) return;
+    router.delete(route('pools.leave', props.pool.id));
+}
+
+function closePool() {
+    if (!confirm('Encerrar o bolão para todos os participantes? Não dá para desfazer.')) return;
     router.delete(route('pools.destroy', props.pool.id));
 }
 
@@ -117,23 +123,13 @@ function onGuessError(msg)  { toast.value?.show(msg, 'error'); }
 
     <AppLayout :title="pool.name" :back-href="route('pools.index')">
 
-        <template #mobile-header>
-            <header class="bg-petroleo shadow-lg">
-                <div class="flex items-center gap-3 px-4 py-3">
-                    <Link :href="route('pools.index')" class="text-gray-300 hover:text-white text-xl shrink-0">‹</Link>
-                    <div class="flex items-center gap-2 min-w-0 flex-1">
-                        <div class="w-7 h-7 rounded-lg bg-gray-700 flex items-center justify-center shrink-0 overflow-hidden">
-                            <img v-if="pool.league?.logo_url" :src="pool.league.logo_url" class="w-5 h-5 object-contain" />
-                            <span v-else class="text-sm">⚽</span>
-                        </div>
-                        <div class="min-w-0">
-                            <h1 class="text-white font-display font-bold text-sm truncate leading-tight">{{ pool.name }}</h1>
-                            <p class="text-gray-400 text-[10px]">{{ pool.league?.name }} · {{ pool.season }}</p>
-                        </div>
-                    </div>
-                    <span v-if="pool.is_owner" class="text-[9px] bg-canario/20 text-canario font-black px-2 py-0.5 rounded-full uppercase shrink-0">dono</span>
-                </div>
-            </header>
+        <template #page-title>
+            <div class="min-w-0 text-center leading-tight">
+                <p class="text-white font-display font-bold text-sm truncate">{{ pool.name }}</p>
+                <p class="text-gray-300 text-[11px] truncate">
+                    {{ pool.league?.name }} · {{ pool.season }}<span v-if="pool.is_owner"> · você é o dono</span>
+                </p>
+            </div>
         </template>
 
         <div class="w-full px-4 md:px-8 pt-4 pb-2 max-w-4xl mx-auto">
@@ -545,7 +541,7 @@ function onGuessError(msg)  { toast.value?.show(msg, 'error'); }
                         class="w-full border border-red-800/60 text-red-400 hover:bg-red-950/50 text-sm font-bold py-3 rounded-xl transition-colors">
                         🚪 Sair do Bolão
                     </button>
-                    <button v-if="pool.is_owner" @click="leavePool"
+                    <button v-if="pool.is_owner" @click="closePool"
                         class="w-full border border-red-800/60 text-red-400 hover:bg-red-950/50 text-sm font-bold py-3 rounded-xl transition-colors">
                         🗑️ Encerrar Bolão
                     </button>

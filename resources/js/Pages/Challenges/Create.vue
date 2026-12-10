@@ -29,6 +29,7 @@ const searchFriends = debounce(async (q) => {
 }, 300);
 
 watch(friendQuery, (q) => {
+    if (selectedFriend.value && q === selectedFriend.value.name) return; // texto preenchido pelo selectFriend
     selectedFriend.value = null;
     noFriendMode.value   = false;
     searchFriends(q);

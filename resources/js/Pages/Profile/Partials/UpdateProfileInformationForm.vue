@@ -1,4 +1,5 @@
 <script setup>
+import axios from 'axios';
 import InputError from '@/Components/InputError.vue';
 import { Link, useForm, usePage } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
@@ -109,14 +110,7 @@ async function togglePush() {
 }
 
 async function saveSubscription(subscription) {
-    await fetch(route('profile.push-subscription'), {
-        method:  'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '',
-        },
-        body: JSON.stringify({ subscription }),
-    });
+    await axios.post(route('profile.push-subscription'), { subscription });
 }
 </script>
 

@@ -11,7 +11,7 @@ import { Link } from '@inertiajs/vue3';
             <!-- Logo -->
             <div class="flex items-center justify-center mb-6">
                 <Link href="/">
-                    <img src="/images/logo-transparent.png" alt="Craque do Bolão" class="h-28 w-auto" />
+                    <img src="/images/logo-sm.png" alt="Craque do Bolão" class="h-28 w-auto" />
                 </Link>
             </div>
 
